@@ -7,6 +7,7 @@ import {SafeAreaProvider} from 'react-native-safe-area-context';
 
 import {AppNavigator} from '../navigation/AppNavigator';
 import {InvitationsProvider} from '../features/invitations/context/InvitationsContext';
+import {AssignmentsProvider} from '../features/assignments/context/AssignmentsContext';
 import {appTheme} from '../theme';
 
 export function App(): React.JSX.Element {
@@ -19,7 +20,9 @@ export function App(): React.JSX.Element {
         />
 
         <InvitationsProvider>
-          <AppNavigator />
+          <AssignmentsProvider>
+            <AppNavigator />
+          </AssignmentsProvider>
         </InvitationsProvider>
       </PaperProvider>
     </SafeAreaProvider>

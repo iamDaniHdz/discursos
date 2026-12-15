@@ -5,6 +5,7 @@ import MaterialDesignIcons from '@react-native-vector-icons/material-design-icon
 
 import {HomeStackNavigator} from './HomeStackNavigator';
 import {DiscoursesStackNavigator} from './DiscoursesStackNavigator';
+import {AssignmentsStackNavigator} from './AssignmentsStackNavigator';
 
 import type {BottomTabParamList} from './navigation.types';
 import { useTheme } from 'react-native-paper';
@@ -31,6 +32,10 @@ export function BottomTabNavigator(): React.JSX.Element {
 
             case 'DiscoursesStack':
               iconName = 'book-open-variant-outline';
+              break;
+
+            case 'AssignmentsStack':
+              iconName = 'clipboard-text-outline';
               break;
 
             case 'SettingsStack':
@@ -63,6 +68,14 @@ export function BottomTabNavigator(): React.JSX.Element {
         component={DiscoursesStackNavigator}
         options={{
           title: 'Discursos',
+        }}
+      />
+
+      <Tab.Screen
+        name="AssignmentsStack"
+        component={AssignmentsStackNavigator}
+        options={{
+          title: 'Asignaciones',
         }}
       />
 

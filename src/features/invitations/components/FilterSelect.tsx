@@ -24,6 +24,8 @@ interface FilterSelectProps<T> {
   options: FilterSelectOption<T>[];
   onChange: (value: T) => void;
   style?: StyleProp<ViewStyle>;
+  /** Texto que se muestra mientras no hay una opción elegida. */
+  placeholder?: string;
 }
 
 /**
@@ -36,6 +38,7 @@ export function FilterSelect<T>({
   options,
   onChange,
   style,
+  placeholder = '',
 }: FilterSelectProps<T>): React.JSX.Element {
   const theme = useTheme();
   const [visible, setVisible] = useState(false);
@@ -68,8 +71,11 @@ export function FilterSelect<T>({
               <Text variant="labelSmall" style={styles.fieldLabel}>
                 {label}
               </Text>
-              <Text variant="bodyLarge" numberOfLines={1}>
-                {selected?.label ?? ''}
+              <Text
+                variant="bodyLarge"
+                numberOfLines={1}
+                style={selected ? undefined : styles.placeholder}>
+                {selected?.label ?? placeholder}
               </Text>
             </View>
 
@@ -120,6 +126,10 @@ const styles = StyleSheet.create({
   fieldLabel: {
     color: '#7A7A9D',
     fontWeight: '600',
+  },
+
+  placeholder: {
+    color: '#97A4AF',
   },
 
   selectedOption: {
