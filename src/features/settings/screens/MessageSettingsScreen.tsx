@@ -179,6 +179,7 @@ export function MessageSettingsScreen({
           placeholderTextColor="#97A4AF"
           outlineStyle={styles.inputOutline}
           style={styles.templateInput}
+          contentStyle={styles.templateContent}
           theme={{
             colors: {primary: theme.colors.primary, outline: 'transparent'},
           }}
@@ -297,6 +298,12 @@ const styles = StyleSheet.create({
 
   templateInput: {
     minHeight: 140,
+  },
+
+  templateContent: {
+    paddingTop: 14,
+    paddingBottom: 14,
+    lineHeight: 22,
   },
 
   variablesHeader: {
