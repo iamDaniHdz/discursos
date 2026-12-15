@@ -14,38 +14,10 @@ import {
   useTheme,
 } from 'react-native-paper';
 
-import groupsJson from '../../../data/groups.json';
-import speakersJson from '../../../data/speakers.json';
-import speechesJson from '../../../data/speeches.json';
-
-import type {Group} from '../../invitations/models/group.types';
-import type {Speaker} from '../../invitations/models/speaker.types';
-
-interface Speech {
-  title: string;
-  active: boolean;
-}
-
-type SpeechDictionary = Record<string, Speech>;
-
-const groups = groupsJson as Group[];
-const speakers = speakersJson as Speaker[];
-const speeches = speechesJson as SpeechDictionary;
+import {BackupSection} from '../../backup/components/BackupSection';
 
 export function SettingsScreen(): React.JSX.Element {
   const theme = useTheme();
-
-  const groupsCount = new Set(
-    groups.map(group => group.id),
-  ).size;
-
-  const speakersCount = speakers.filter(
-    speaker => speaker.active,
-  ).length;
-
-  const speechesCount = Object.values(
-    speeches,
-  ).filter(speech => speech.active).length;
 
   return (
     <ScrollView
@@ -73,6 +45,14 @@ export function SettingsScreen(): React.JSX.Element {
       <Text
         variant="titleMedium"
         style={styles.sectionTitle}>
+        Respaldo
+      </Text>
+
+      <BackupSection />
+
+      <Text
+        variant="titleMedium"
+        style={[styles.sectionTitle, styles.sectionSpacing]}>
         Aplicación
       </Text>
 
@@ -276,6 +256,10 @@ const styles = StyleSheet.create({
     marginTop:10,
     marginBottom: 10,
     fontWeight: '600',
+  },
+
+  sectionSpacing: {
+    marginTop: 20,
   },
 
   card: {

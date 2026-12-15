@@ -22,6 +22,22 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent-filter>
+
+        <!-- "Abrir con…": abrir un archivo de respaldo (.json) con la app. -->
+        <intent-filter>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <data android:scheme="content" />
+            <data android:scheme="file" />
+            <data android:mimeType="application/json" />
+        </intent-filter>
+
+        <!-- "Compartir": enviar un archivo de respaldo (.json) a la app. -->
+        <intent-filter>
+            <action android:name="android.intent.action.SEND" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <data android:mimeType="application/json" />
+        </intent-filter>
       </activity>
     </application>
 </manifest>

@@ -31,6 +31,17 @@ interface AssignmentsContextValue {
   deleteAssignment: (id: string) => Promise<void>;
   /** Vuelve a agregar un elemento eliminado (para "Deshacer"). */
   restoreAssignment: (item: SavedAssignment) => Promise<void>;
+  /**
+   * Combina registros importados de un respaldo: agrega los que no
+   * existen y actualiza los existentes solo si el importado es más
+   * reciente. Nunca borra nada.
+   */
+  mergeAssignments: (items: SavedAssignment[]) => Promise<MergeResult>;
+}
+
+export interface MergeResult {
+  added: number;
+  updated: number;
 }
 
 const AssignmentsContext = createContext<AssignmentsContextValue | null>(
@@ -145,6 +156,33 @@ export function AssignmentsProvider({
     [commit],
   );
 
+  const mergeAssignments = useCallback(
+    async (items: SavedAssignment[]): Promise<MergeResult> => {
+      const byId = new Map(assignmentsRef.current.map(item => [item.id, item]));
+      let added = 0;
+      let updated = 0;
+
+      items.forEach(item => {
+        const existing = byId.get(item.id);
+
+        if (!existing) {
+          byId.set(item.id, item);
+          added += 1;
+        } else if (item.updatedAt > existing.updatedAt) {
+          byId.set(item.id, item);
+          updated += 1;
+        }
+      });
+
+      if (added > 0 || updated > 0) {
+        await commit(Array.from(byId.values()));
+      }
+
+      return {added, updated};
+    },
+    [commit],
+  );
+
   const value = useMemo(
     () => ({
       assignments,
@@ -154,6 +192,7 @@ export function AssignmentsProvider({
       updateAssignment,
       deleteAssignment,
       restoreAssignment,
+      mergeAssignments,
     }),
     [
       assignments,
@@ -163,6 +202,7 @@ export function AssignmentsProvider({
       updateAssignment,
       deleteAssignment,
       restoreAssignment,
+      mergeAssignments,
     ],
   );
 
