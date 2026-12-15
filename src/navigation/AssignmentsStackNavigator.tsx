@@ -6,6 +6,12 @@ import {AssignmentsScreen} from '../features/assignments/screens/AssignmentsScre
 import {AssignmentFormScreen} from '../features/assignments/screens/AssignmentFormScreen';
 import {AssignmentPreviewScreen} from '../features/assignments/screens/AssignmentPreviewScreen';
 
+import {
+  assignmentFormOptions,
+  assignmentPreviewOptions,
+  stackScreenOptions,
+} from './screenOptions';
+
 import type {AssignmentsStackParamList} from './navigation.types';
 
 const Stack = createNativeStackNavigator<AssignmentsStackParamList>();
@@ -14,10 +20,7 @@ export function AssignmentsStackNavigator(): React.JSX.Element {
   return (
     <Stack.Navigator
       initialRouteName="Assignments"
-      screenOptions={{
-        headerShadowVisible: false,
-        animation: 'slide_from_right',
-      }}>
+      screenOptions={stackScreenOptions}>
       <Stack.Screen
         name="Assignments"
         component={AssignmentsScreen}
@@ -30,27 +33,13 @@ export function AssignmentsStackNavigator(): React.JSX.Element {
       <Stack.Screen
         name="AssignmentForm"
         component={AssignmentFormScreen}
-        options={({route}) => ({
-          title: route.params?.assignmentId
-            ? 'Editar asignación'
-            : 'Nueva asignación',
-          headerTitleAlign: 'center',
-          headerStyle: {
-            backgroundColor: '#F9F9FF',
-          },
-        })}
+        options={assignmentFormOptions}
       />
 
       <Stack.Screen
         name="AssignmentPreview"
         component={AssignmentPreviewScreen}
-        options={{
-          title: 'Asignación',
-          headerTitleAlign: 'center',
-          headerStyle: {
-            backgroundColor: '#F9F9FF',
-          },
-        }}
+        options={assignmentPreviewOptions}
       />
     </Stack.Navigator>
   );

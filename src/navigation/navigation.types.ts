@@ -1,9 +1,24 @@
-import type {NavigatorScreenParams} from '@react-navigation/native';
+import type {
+  CompositeScreenProps,
+  NavigatorScreenParams,
+} from '@react-navigation/native';
+import type {BottomTabScreenProps} from '@react-navigation/bottom-tabs';
 import type {NativeStackScreenProps} from '@react-navigation/native-stack';
 
 
+/*
+ * El Inicio incluye las pantallas de invitaciones y asignaciones
+ * (con los mismos nombres y parámetros que en sus pestañas) para que
+ * al abrirlas desde ahí, "atrás" regrese al Inicio.
+ */
 export type HomeStackParamList = {
   Home: undefined;
+
+  InvitationForm: DiscoursesStackParamList['InvitationForm'];
+  InvitationPreview: DiscoursesStackParamList['InvitationPreview'];
+
+  AssignmentForm: AssignmentsStackParamList['AssignmentForm'];
+  AssignmentPreview: AssignmentsStackParamList['AssignmentPreview'];
 };
 
 export type DiscoursesStackParamList = {
@@ -13,6 +28,8 @@ export type DiscoursesStackParamList = {
     | {
         /** Si se recibe, el formulario edita esa invitación. */
         invitationId?: string;
+        /** Si se recibe, el formulario crea una invitación nueva con sus datos. */
+        duplicateFromId?: string;
       }
     | undefined;
 
@@ -28,6 +45,8 @@ export type AssignmentsStackParamList = {
     | {
         /** Si se recibe, el formulario edita esa asignación. */
         assignmentId?: string;
+        /** Si se recibe, el formulario crea una asignación nueva con sus datos. */
+        duplicateFromId?: string;
       }
     | undefined;
 
@@ -58,8 +77,11 @@ declare global {
 
 // Home
 
-export type HomeScreenProps =
-  NativeStackScreenProps<HomeStackParamList, 'Home'>;
+// El Inicio navega a pantallas de otras pestañas, por eso combina ambos tipos.
+export type HomeScreenProps = CompositeScreenProps<
+  NativeStackScreenProps<HomeStackParamList, 'Home'>,
+  BottomTabScreenProps<BottomTabParamList>
+>;
 
 // Discursos
 

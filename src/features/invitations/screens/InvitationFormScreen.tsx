@@ -23,6 +23,8 @@ import {InvitationTimeField} from '../components/InvitationTimeField';
 
 import type {InvitationDraft} from '../models/invitation.types';
 import {useInvitations} from '../context/InvitationsContext';
+import {useFeedback} from '../../../shared/feedback/FeedbackContext';
+import {useUnsavedChangesGuard} from '../../../shared/hooks/useUnsavedChangesGuard';
 import type {Group} from '../models/group.types';
 import type {Speaker} from '../models/speaker.types';
 
@@ -80,12 +82,21 @@ export function InvitationFormScreen({
     updateInvitation,
   } = useInvitations();
 
-  const editingId = route.params?.invitationId;
+  const {showMessage} = useFeedback();
 
-  const [form, setForm] =
+  const editingId = route.params?.invitationId;
+  const duplicateFromId = route.params?.duplicateFromId;
+
+  /*
+   * Datos con los que abre el formulario: vacío al crear, o los de
+   * la invitación que se edita o se duplica. Sirve también para
+   * saber si hay cambios sin guardar.
+   */
+  const [initialForm] =
     useState<InvitationDraft>(() => {
-      const existing = editingId
-        ? getInvitation(editingId)
+      const sourceId = editingId ?? duplicateFromId;
+      const existing = sourceId
+        ? getInvitation(sourceId)
         : undefined;
 
       if (!existing) {
@@ -103,6 +114,16 @@ export function InvitationFormScreen({
         speakerContact: existing.speakerContact,
       };
     });
+
+  const [form, setForm] =
+    useState<InvitationDraft>(initialForm);
+
+  const hasChanges = (
+    Object.keys(initialForm) as (keyof InvitationDraft)[]
+  ).some(key => form[key] !== initialForm[key]);
+
+  const unsavedGuard =
+    useUnsavedChangesGuard(hasChanges);
 
   const [isSaving, setIsSaving] =
     useState(false);
@@ -500,7 +521,10 @@ export function InvitationFormScreen({
           invitation,
         );
 
+        showMessage('Cambios guardados');
+
         // Regresa a la pantalla desde donde se abrió la edición.
+        unsavedGuard.allowLeave();
         navigation.goBack();
 
         return;
@@ -509,7 +533,10 @@ export function InvitationFormScreen({
       const saved =
         await createInvitation(invitation);
 
+      showMessage('Invitación guardada');
+
       // Reemplaza el formulario para que "atrás" lleve al listado.
+      unsavedGuard.allowLeave();
       navigation.replace(
         'InvitationPreview',
         {
@@ -937,7 +964,7 @@ export function InvitationFormScreen({
                 }
                 style={styles.actionButton}
                 contentStyle={
-                  styles.primaryButtonContent
+                  styles.secondaryButtonContent
                 }
                 loading={isSaving}
                 disabled={isSaving}
@@ -968,6 +995,8 @@ export function InvitationFormScreen({
           />
         ) : null}
       </ScrollView>
+
+      {unsavedGuard.dialog}
     </View>
   );
 }

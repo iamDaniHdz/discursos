@@ -29,6 +29,8 @@ interface AssignmentsContextValue {
     draft: AssignmentDraft,
   ) => Promise<SavedAssignment | undefined>;
   deleteAssignment: (id: string) => Promise<void>;
+  /** Vuelve a agregar un elemento eliminado (para "Deshacer"). */
+  restoreAssignment: (item: SavedAssignment) => Promise<void>;
 }
 
 const AssignmentsContext = createContext<AssignmentsContextValue | null>(
@@ -132,6 +134,17 @@ export function AssignmentsProvider({
     [commit],
   );
 
+  const restoreAssignment = useCallback(
+    async (item: SavedAssignment): Promise<void> => {
+      if (assignmentsRef.current.some(existing => existing.id === item.id)) {
+        return;
+      }
+
+      await commit([item, ...assignmentsRef.current]);
+    },
+    [commit],
+  );
+
   const value = useMemo(
     () => ({
       assignments,
@@ -140,6 +153,7 @@ export function AssignmentsProvider({
       createAssignment,
       updateAssignment,
       deleteAssignment,
+      restoreAssignment,
     }),
     [
       assignments,
@@ -148,6 +162,7 @@ export function AssignmentsProvider({
       createAssignment,
       updateAssignment,
       deleteAssignment,
+      restoreAssignment,
     ],
   );
 

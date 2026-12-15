@@ -8,6 +8,7 @@ import {SafeAreaProvider} from 'react-native-safe-area-context';
 import {AppNavigator} from '../navigation/AppNavigator';
 import {InvitationsProvider} from '../features/invitations/context/InvitationsContext';
 import {AssignmentsProvider} from '../features/assignments/context/AssignmentsContext';
+import {FeedbackProvider} from '../shared/feedback/FeedbackContext';
 import {appTheme} from '../theme';
 
 export function App(): React.JSX.Element {
@@ -21,7 +22,9 @@ export function App(): React.JSX.Element {
 
         <InvitationsProvider>
           <AssignmentsProvider>
-            <AppNavigator />
+            <FeedbackProvider>
+              <AppNavigator />
+            </FeedbackProvider>
           </AssignmentsProvider>
         </InvitationsProvider>
       </PaperProvider>

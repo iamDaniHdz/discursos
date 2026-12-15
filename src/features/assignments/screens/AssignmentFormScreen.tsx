@@ -13,6 +13,8 @@ import {InvitationTextInput} from '../../invitations/components/InvitationTextIn
 import {formatDisplayDate} from '../../invitations/utils/date.utils';
 
 import {useAssignments} from '../context/AssignmentsContext';
+import {useFeedback} from '../../../shared/feedback/FeedbackContext';
+import {useUnsavedChangesGuard} from '../../../shared/hooks/useUnsavedChangesGuard';
 import {
   ASSIGNMENT_ROOMS,
   composeIntervention,
@@ -54,10 +56,19 @@ export function AssignmentFormScreen({
   const {getAssignment, createAssignment, updateAssignment} =
     useAssignments();
 
-  const editingId = route.params?.assignmentId;
+  const {showMessage} = useFeedback();
 
-  const [form, setForm] = useState<AssignmentDraft>(() => {
-    const existing = editingId ? getAssignment(editingId) : undefined;
+  const editingId = route.params?.assignmentId;
+  const duplicateFromId = route.params?.duplicateFromId;
+
+  /*
+   * Datos con los que abre el formulario: vacío al crear, o los de
+   * la asignación que se edita o se duplica. Sirve también para
+   * saber si hay cambios sin guardar.
+   */
+  const [initialForm] = useState<AssignmentDraft>(() => {
+    const sourceId = editingId ?? duplicateFromId;
+    const existing = sourceId ? getAssignment(sourceId) : undefined;
 
     if (!existing) {
       return INITIAL_ASSIGNMENT;
@@ -71,6 +82,8 @@ export function AssignmentFormScreen({
       room: existing.room,
     };
   });
+
+  const [form, setForm] = useState<AssignmentDraft>(initialForm);
 
   /*
    * La intervención se elige en dos partes (número y tipo) y se
@@ -89,6 +102,18 @@ export function AssignmentFormScreen({
     interventionType && !INTERVENTION_TYPES.includes(interventionType)
       ? [...INTERVENTION_TYPES, interventionType]
       : INTERVENTION_TYPES;
+
+  const initialIntervention = parseIntervention(initialForm.intervention);
+
+  const hasChanges =
+    form.name !== initialForm.name ||
+    form.helper !== initialForm.helper ||
+    form.date !== initialForm.date ||
+    form.room !== initialForm.room ||
+    interventionNumber !== initialIntervention.number ||
+    interventionType !== initialIntervention.type;
+
+  const unsavedGuard = useUnsavedChangesGuard(hasChanges);
 
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -164,7 +189,10 @@ export function AssignmentFormScreen({
       if (editingId) {
         await updateAssignment(editingId, assignment);
 
+        showMessage('Cambios guardados');
+
         // Regresa a la pantalla desde donde se abrió la edición.
+        unsavedGuard.allowLeave();
         navigation.goBack();
 
         return;
@@ -172,7 +200,10 @@ export function AssignmentFormScreen({
 
       const saved = await createAssignment(assignment);
 
+      showMessage('Asignación guardada');
+
       // Reemplaza el formulario para que "atrás" lleve al listado.
+      unsavedGuard.allowLeave();
       navigation.replace('AssignmentPreview', {assignmentId: saved.id});
     } catch (saveError) {
       console.error('Error saving assignment:', saveError);
@@ -304,6 +335,8 @@ export function AssignmentFormScreen({
           />
         ) : null}
       </ScrollView>
+
+      {unsavedGuard.dialog}
     </View>
   );
 }

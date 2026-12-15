@@ -1,6 +1,6 @@
 import React, {useMemo, useState} from 'react';
 
-import {Alert, Pressable, SectionList, StyleSheet, View} from 'react-native';
+import {Pressable, SectionList, StyleSheet, View} from 'react-native';
 
 import {
   ActivityIndicator,
@@ -25,6 +25,9 @@ import {
 } from '../../invitations/components/FilterSelect';
 import {formatInvitationDate} from '../../invitations/components/InvitationCard';
 import {useAssignments} from '../context/AssignmentsContext';
+import {formatWeekTitle, getWeekKey} from '../utils/week.utils';
+import {useFeedback} from '../../../shared/feedback/FeedbackContext';
+import {ConfirmDialog} from '../../../shared/components/ConfirmDialog';
 import {parseIntervention} from '../constants/assignment.constants';
 
 import type {
@@ -44,16 +47,6 @@ const MONTH_KEYS = MONTH_NAMES.map((_, index) =>
 
 function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
-}
-
-/*
- * Las semanas van de lunes a domingo. Cada semana pertenece al mes
- * (y al año) en que cae su lunes, así una semana nunca aparece en
- * dos meses distintos. La "clave" de una semana es la fecha de su
- * lunes en formato YYYY-MM-DD.
- */
-function getWeekKey(date: string | Date): string {
-  return moment(date).startOf('isoWeek').format('YYYY-MM-DD');
 }
 
 /** Lunes de cada semana que pertenece al mes indicado. */
@@ -103,18 +96,6 @@ function formatWeekShort(weekKey: string): string {
   return `${start.format('D')} de ${shortMonth(start)} de ${start.format(
     'YYYY',
   )}-${endText}`;
-}
-
-/** "Semana del 14 al 20 de diciembre" o "Semana del 29 de diciembre al 4 de enero". */
-function formatWeekTitle(weekKey: string): string {
-  const start = moment(weekKey).locale('es');
-  const end = start.clone().add(6, 'days');
-
-  return start.month() === end.month()
-    ? `Semana del ${start.format('D')} al ${end.format('D [de] MMMM')}`
-    : `Semana del ${start.format('D [de] MMMM')} al ${end.format(
-        'D [de] MMMM',
-      )}`;
 }
 
 function getTodayKey(): string {
@@ -205,6 +186,7 @@ interface AssignmentGroupCardProps {
   isPast: boolean;
   onOpen: (assignment: SavedAssignment) => void;
   onEdit: (assignment: SavedAssignment) => void;
+  onDuplicate: (assignment: SavedAssignment) => void;
   onDelete: (assignment: SavedAssignment) => void;
 }
 
@@ -213,6 +195,7 @@ function AssignmentGroupCard({
   isPast,
   onOpen,
   onEdit,
+  onDuplicate,
   onDelete,
 }: AssignmentGroupCardProps): React.JSX.Element {
   const theme = useTheme();
@@ -285,6 +268,16 @@ function AssignmentGroupCard({
             ))}
             {group.assignments.map(assignment => (
               <Menu.Item
+                key={`duplicate-${assignment.id}`}
+                leadingIcon="content-copy"
+                title={`Duplicar ${menuLabel(assignment)}`}
+                theme={MENU_ITEM_THEME}
+                titleStyle={styles.cardMenuText}
+                onPress={closeMenuAnd(() => onDuplicate(assignment))}
+              />
+            ))}
+            {group.assignments.map(assignment => (
+              <Menu.Item
                 key={`delete-${assignment.id}`}
                 leadingIcon="delete-outline"
                 title={`Eliminar ${menuLabel(assignment)}`}
@@ -330,7 +323,9 @@ export function AssignmentsScreen({
 }: AssignmentsScreenProps): React.JSX.Element {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const {assignments, isLoading, deleteAssignment} = useAssignments();
+  const {assignments, isLoading, deleteAssignment, restoreAssignment} =
+    useAssignments();
+  const {showMessage} = useFeedback();
 
   const todayKey = getTodayKey();
   const currentWeekKey = getWeekKey(todayKey);
@@ -424,23 +419,41 @@ export function AssignmentsScreen({
     navigation.navigate('AssignmentForm', {assignmentId: assignment.id});
   };
 
+  // Abre el formulario como asignación nueva, con los datos de esta.
+  const handleDuplicate = (assignment: SavedAssignment): void => {
+    navigation.navigate('AssignmentForm', {duplicateFromId: assignment.id});
+  };
+
+  // Elemento pendiente de confirmar en el diálogo de eliminar.
+  const [pendingDelete, setPendingDelete] = useState<SavedAssignment | null>(null);
+
   const handleDelete = (assignment: SavedAssignment): void => {
-    Alert.alert(
-      'Eliminar asignación',
-      `¿Eliminar la asignación de ${assignment.name} para el ${formatInvitationDate(assignment.date)}?`,
-      [
-        {text: 'Cancelar', style: 'cancel'},
-        {
-          text: 'Eliminar',
-          style: 'destructive',
-          onPress: () => {
-            deleteAssignment(assignment.id).catch(error =>
-              console.error('Error deleting assignment:', error),
+    setPendingDelete(assignment);
+  };
+
+  const confirmDelete = (): void => {
+    const assignment = pendingDelete;
+    setPendingDelete(null);
+
+    if (!assignment) {
+      return;
+    }
+
+    deleteAssignment(assignment.id)
+      .then(() =>
+        showMessage('Asignación eliminada', {
+          actionLabel: 'Deshacer',
+          onAction: () => {
+            restoreAssignment(assignment).catch(error =>
+              console.error('Error restoring assignment:', error),
             );
           },
-        },
-      ],
-    );
+        }),
+      )
+      .catch(error => {
+        console.error('Error deleting assignment:', error);
+        showMessage('No se pudo eliminar la asignación');
+      });
   };
 
   const hasAssignments = assignments.length > 0;
@@ -570,6 +583,7 @@ export function AssignmentsScreen({
               )}
               onOpen={handleOpen}
               onEdit={handleEdit}
+              onDuplicate={handleDuplicate}
               onDelete={handleDelete}
             />
           )}
@@ -582,6 +596,30 @@ export function AssignmentsScreen({
         style={[styles.fab, {backgroundColor: theme.colors.primary}]}
         color={theme.colors.onPrimary}
         onPress={handleCreate}
+      />
+
+      <ConfirmDialog
+        visible={pendingDelete !== null}
+        destructive
+        icon="delete-alert-outline"
+        title="¿Eliminar asignación?"
+        message={
+          pendingDelete ? (
+            <>
+              Se eliminará la asignación de{' '}
+              <Text style={styles.dialogEmphasis}>
+                {pendingDelete.name}
+              </Text>{' '}
+              para el {formatInvitationDate(pendingDelete.date)}.
+              Podrás deshacerlo justo después.
+            </>
+          ) : (
+            ''
+          )
+        }
+        confirmLabel="Eliminar"
+        onConfirm={confirmDelete}
+        onDismiss={() => setPendingDelete(null)}
       />
     </View>
   );
@@ -781,6 +819,11 @@ const styles = StyleSheet.create({
     maxWidth: 300,
     lineHeight: 22,
     opacity: 0.7,
+  },
+
+  dialogEmphasis: {
+    fontWeight: '700',
+    color: '#1A1B20',
   },
 
   fab: {

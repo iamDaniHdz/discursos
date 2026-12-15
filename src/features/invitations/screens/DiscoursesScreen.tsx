@@ -1,6 +1,6 @@
 import React, {useMemo, useState} from 'react';
 
-import {Alert, SectionList, StyleSheet, View} from 'react-native';
+import {SectionList, StyleSheet, View} from 'react-native';
 
 import {
   ActivityIndicator,
@@ -27,6 +27,8 @@ import moment from 'moment';
 import 'moment/locale/es';
 
 import {useInvitations} from '../context/InvitationsContext';
+import {useFeedback} from '../../../shared/feedback/FeedbackContext';
+import {ConfirmDialog} from '../../../shared/components/ConfirmDialog';
 import {
   FilterSelect,
   type FilterSelectOption,
@@ -214,6 +216,7 @@ interface InvitationListItemProps {
   isPast: boolean;
   onOpen: () => void;
   onEdit: () => void;
+  onDuplicate: () => void;
   onDelete: () => void;
 }
 
@@ -222,6 +225,7 @@ function InvitationListItem({
   isPast,
   onOpen,
   onEdit,
+  onDuplicate,
   onDelete,
 }: InvitationListItemProps): React.JSX.Element {
   const theme = useTheme();
@@ -240,6 +244,11 @@ function InvitationListItem({
       <Card.Content style={styles.cardContent}>
         <View style={styles.cardHeader}>
           <View style={styles.badge}>
+            <MaterialDesignIcons
+              name="book-open-variant"
+              size={16}
+              color="#1849DC"
+            />
             <Text style={styles.badgeText}>
               Bosquejo {invitation.speechNumber}
             </Text>
@@ -271,6 +280,13 @@ function InvitationListItem({
               theme={MENU_ITEM_THEME}
               titleStyle={styles.cardMenuText}
               onPress={closeMenuAnd(onEdit)}
+            />
+            <Menu.Item
+              leadingIcon="content-copy"
+              title="Duplicar"
+              theme={MENU_ITEM_THEME}
+              titleStyle={styles.cardMenuText}
+              onPress={closeMenuAnd(onDuplicate)}
             />
             <Menu.Item
               leadingIcon="delete-outline"
@@ -329,7 +345,9 @@ export function DiscoursesScreen({
 }: DiscoursesScreenProps): React.JSX.Element {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const {invitations, isLoading, deleteInvitation} = useInvitations();
+  const {invitations, isLoading, deleteInvitation, restoreInvitation} =
+    useInvitations();
+  const {showMessage} = useFeedback();
 
   const todayKey = getTodayKey();
 
@@ -411,23 +429,41 @@ export function DiscoursesScreen({
     navigation.navigate('InvitationForm', {invitationId: invitation.id});
   };
 
+  // Abre el formulario como invitación nueva, con los datos de esta.
+  const handleDuplicate = (invitation: SavedInvitation): void => {
+    navigation.navigate('InvitationForm', {duplicateFromId: invitation.id});
+  };
+
+  // Elemento pendiente de confirmar en el diálogo de eliminar.
+  const [pendingDelete, setPendingDelete] = useState<SavedInvitation | null>(null);
+
   const handleDelete = (invitation: SavedInvitation): void => {
-    Alert.alert(
-      'Eliminar invitación',
-      `¿Eliminar la invitación de ${invitation.speakerName} para el ${formatInvitationDate(invitation.speechDate)}?`,
-      [
-        {text: 'Cancelar', style: 'cancel'},
-        {
-          text: 'Eliminar',
-          style: 'destructive',
-          onPress: () => {
-            deleteInvitation(invitation.id).catch(error =>
-              console.error('Error deleting invitation:', error),
+    setPendingDelete(invitation);
+  };
+
+  const confirmDelete = (): void => {
+    const invitation = pendingDelete;
+    setPendingDelete(null);
+
+    if (!invitation) {
+      return;
+    }
+
+    deleteInvitation(invitation.id)
+      .then(() =>
+        showMessage('Invitación eliminada', {
+          actionLabel: 'Deshacer',
+          onAction: () => {
+            restoreInvitation(invitation).catch(error =>
+              console.error('Error restoring invitation:', error),
             );
           },
-        },
-      ],
-    );
+        }),
+      )
+      .catch(error => {
+        console.error('Error deleting invitation:', error);
+        showMessage('No se pudo eliminar la invitación');
+      });
   };
 
   const hasInvitations = invitations.length > 0;
@@ -621,6 +657,7 @@ export function DiscoursesScreen({
               isPast={item.speechDate < todayKey}
               onOpen={() => handleOpen(item)}
               onEdit={() => handleEdit(item)}
+              onDuplicate={() => handleDuplicate(item)}
               onDelete={() => handleDelete(item)}
             />
           )}
@@ -633,6 +670,30 @@ export function DiscoursesScreen({
         style={[styles.fab, {backgroundColor: theme.colors.primary}]}
         color={theme.colors.onPrimary}
         onPress={handleCreate}
+      />
+
+      <ConfirmDialog
+        visible={pendingDelete !== null}
+        destructive
+        icon="delete-alert-outline"
+        title="¿Eliminar invitación?"
+        message={
+          pendingDelete ? (
+            <>
+              Se eliminará la invitación de{' '}
+              <Text style={styles.dialogEmphasis}>
+                {pendingDelete.speakerName}
+              </Text>{' '}
+              para el {formatInvitationDate(pendingDelete.speechDate)}.
+              Podrás deshacerlo justo después.
+            </>
+          ) : (
+            ''
+          )
+        }
+        confirmLabel="Eliminar"
+        onConfirm={confirmDelete}
+        onDismiss={() => setPendingDelete(null)}
       />
     </View>
   );
@@ -777,6 +838,9 @@ const styles = StyleSheet.create({
   },
 
   badge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     backgroundColor: '#DAE2FB',
     paddingVertical: 4,
     paddingHorizontal: 12,
@@ -842,6 +906,11 @@ const styles = StyleSheet.create({
     maxWidth: 300,
     lineHeight: 22,
     opacity: 0.7,
+  },
+
+  dialogEmphasis: {
+    fontWeight: '700',
+    color: '#1A1B20',
   },
 
   fab: {

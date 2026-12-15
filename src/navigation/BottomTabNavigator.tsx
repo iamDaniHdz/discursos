@@ -1,20 +1,100 @@
 import React from 'react';
 
+import {StyleSheet, View} from 'react-native';
+
 import {createBottomTabNavigator} from '@react-navigation/bottom-tabs';
 import MaterialDesignIcons from '@react-native-vector-icons/material-design-icons';
+
+import {useTheme} from 'react-native-paper';
+
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
 
 import {HomeStackNavigator} from './HomeStackNavigator';
 import {DiscoursesStackNavigator} from './DiscoursesStackNavigator';
 import {AssignmentsStackNavigator} from './AssignmentsStackNavigator';
+import {SettingsStackNavigator} from './SettingsStackNavigator';
 
 import type {BottomTabParamList} from './navigation.types';
-import { useTheme } from 'react-native-paper';
-import { SettingsStackNavigator } from './SettingsStackNavigator';
+
+type IconName = React.ComponentProps<typeof MaterialDesignIcons>['name'];
 
 const Tab = createBottomTabNavigator<BottomTabParamList>();
-const {colors} = useTheme();
+
+/** Icono relleno para la pestaña activa y de contorno para las demás. */
+const TAB_ICONS: Record<
+  keyof BottomTabParamList,
+  {active: IconName; inactive: IconName}
+> = {
+  HomeStack: {active: 'home', inactive: 'home-outline'},
+  DiscoursesStack: {
+    active: 'book-open-variant',
+    inactive: 'book-open-variant-outline',
+  },
+  AssignmentsStack: {
+    active: 'account-multiple',
+    inactive: 'account-multiple-outline',
+  },
+  SettingsStack: {active: 'cog', inactive: 'cog-outline'},
+};
+
+interface TabBarIconProps {
+  focused: boolean;
+  color: string;
+}
+
+/*
+ * Crea el icono de cada pestaña fuera del render del navegador, con
+ * un indicador tipo "píldora" detrás del icono activo (Material 3).
+ */
+const tabBarIconCache = new Map<
+  string,
+  (props: TabBarIconProps) => React.JSX.Element
+>();
+
+function createTabBarIcon(
+  routeName: keyof BottomTabParamList,
+  indicatorColor: string,
+) {
+  // Reutiliza el mismo componente para no recrearlo en cada render.
+  const cacheKey = `${routeName}-${indicatorColor}`;
+  const cached = tabBarIconCache.get(cacheKey);
+
+  if (cached) {
+    return cached;
+  }
+
+  const TabBarIcon = function TabBarIcon({
+    focused,
+    color,
+  }: TabBarIconProps): React.JSX.Element {
+    const icons = TAB_ICONS[routeName];
+
+    return (
+      <View
+        style={[
+          styles.iconIndicator,
+          focused && {backgroundColor: indicatorColor},
+        ]}>
+        <MaterialDesignIcons
+          name={focused ? icons.active : icons.inactive}
+          color={color}
+          size={22}
+        />
+      </View>
+    );
+  };
+
+  tabBarIconCache.set(cacheKey, TabBarIcon);
+
+  return TabBarIcon;
+}
+
+const TAB_BAR_BASE_HEIGHT = 64;
 
 export function BottomTabNavigator(): React.JSX.Element {
+  const {colors} = useTheme();
+  const insets = useSafeAreaInsets();
+
   return (
     <Tab.Navigator
       initialRouteName="HomeStack"
@@ -22,38 +102,17 @@ export function BottomTabNavigator(): React.JSX.Element {
         headerShown: false,
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.outline,
-        tabBarIcon: ({color, size}) => {
-          let iconName: string;
-
-          switch (route.name) {
-            case 'HomeStack':
-              iconName = 'home';
-              break;
-
-            case 'DiscoursesStack':
-              iconName = 'book-open-variant-outline';
-              break;
-
-            case 'AssignmentsStack':
-              iconName = 'account-multiple-outline';
-              break;
-
-            case 'SettingsStack':
-              iconName = 'cog-outline';
-              break;
-
-            default:
-              iconName = 'help-circle';
-          }
-
-          return (
-            <MaterialDesignIcons
-              name={iconName}
-              color={color}
-              size={size}
-            />
-          );
-        },
+        // La altura suma el área de los botones de navegación del sistema.
+        tabBarStyle: [
+          styles.tabBar,
+          {
+            height: TAB_BAR_BASE_HEIGHT + insets.bottom,
+            paddingBottom: insets.bottom,
+          },
+        ],
+        tabBarLabelStyle: styles.tabBarLabel,
+        tabBarItemStyle: styles.tabBarItem,
+        tabBarIcon: createTabBarIcon(route.name, colors.secondaryContainer),
       })}>
       <Tab.Screen
         name="HomeStack"
@@ -64,18 +123,18 @@ export function BottomTabNavigator(): React.JSX.Element {
       />
 
       <Tab.Screen
-        name="DiscoursesStack"
-        component={DiscoursesStackNavigator}
-        options={{
-          title: 'Discursos',
-        }}
-      />
-
-      <Tab.Screen
         name="AssignmentsStack"
         component={AssignmentsStackNavigator}
         options={{
           title: 'Asignaciones',
+        }}
+      />
+
+      <Tab.Screen
+        name="DiscoursesStack"
+        component={DiscoursesStackNavigator}
+        options={{
+          title: 'Discursos',
         }}
       />
 
@@ -89,3 +148,32 @@ export function BottomTabNavigator(): React.JSX.Element {
     </Tab.Navigator>
   );
 }
+
+const styles = StyleSheet.create({
+  tabBar: {
+    backgroundColor: '#FFFFFF',
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: '#D6DDEF',
+    elevation: 0,
+    shadowOpacity: 0,
+    paddingTop: 8,
+  },
+
+  tabBarItem: {
+    paddingBottom: 6,
+  },
+
+  tabBarLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    marginTop: 4,
+  },
+
+  iconIndicator: {
+    width: 56,
+    height: 30,
+    borderRadius: 15,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+});
