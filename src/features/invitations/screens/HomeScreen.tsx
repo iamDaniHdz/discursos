@@ -9,6 +9,7 @@ import speakers from '../../../data/speakers.json';
 import speeches from '../../../data/speeches.json';
 
 import type { Speaker } from '../../invitations/models/speaker.types';
+import { useInvitations } from '../context/InvitationsContext';
 
 interface SpeechSummary {
   title: string;
@@ -23,6 +24,7 @@ interface HomeScreenProps {
 
 export function HomeScreen({ navigation }: HomeScreenProps): React.JSX.Element {
   const theme = useTheme();
+  const { invitations } = useInvitations();
 
   const groupsCount = new Set(groups.map(group => group.id)).size;
 
@@ -68,7 +70,7 @@ export function HomeScreen({ navigation }: HomeScreenProps): React.JSX.Element {
             <Text
               variant="headlineMedium"
               style={styles.counter}>
-              0
+              {invitations.length}
             </Text>
 
             <Text

@@ -31,13 +31,15 @@ export function DiscoursesStackNavigator(): React.JSX.Element {
       <Stack.Screen
         name="InvitationForm"
         component={InvitationFormScreen}
-        options={{
-          title: 'Nueva invitación',
+        options={({route}) => ({
+          title: route.params?.invitationId
+            ? 'Editar invitación'
+            : 'Nueva invitación',
           headerTitleAlign: 'center',
           headerStyle: {
             backgroundColor: '#F9F9FF',
           },
-        }}
+        })}
       />
 
       <Stack.Screen

@@ -22,6 +22,7 @@ import {InvitationTextInput} from '../components/InvitationTextInput';
 import {InvitationTimeField} from '../components/InvitationTimeField';
 
 import type {InvitationDraft} from '../models/invitation.types';
+import {useInvitations} from '../context/InvitationsContext';
 import type {Group} from '../models/group.types';
 import type {Speaker} from '../models/speaker.types';
 
@@ -69,11 +70,42 @@ const INITIAL_FORM: InvitationDraft = {
 
 export function InvitationFormScreen({
   navigation,
+  route,
 }: InvitationFormScreenProps): React.JSX.Element {
   const theme = useTheme();
 
+  const {
+    getInvitation,
+    createInvitation,
+    updateInvitation,
+  } = useInvitations();
+
+  const editingId = route.params?.invitationId;
+
   const [form, setForm] =
-    useState<InvitationDraft>(INITIAL_FORM);
+    useState<InvitationDraft>(() => {
+      const existing = editingId
+        ? getInvitation(editingId)
+        : undefined;
+
+      if (!existing) {
+        return INITIAL_FORM;
+      }
+
+      return {
+        speechNumber: existing.speechNumber,
+        topic: existing.topic,
+        speechDate: existing.speechDate,
+        speechTime: existing.speechTime,
+        hostCongregation: existing.hostCongregation,
+        speakerName: existing.speakerName,
+        speakerCongregation: existing.speakerCongregation,
+        speakerContact: existing.speakerContact,
+      };
+    });
+
+  const [isSaving, setIsSaving] =
+    useState(false);
 
   const [activeSection, setActiveSection] =
     useState<FormSectionName>('speech');
@@ -407,7 +439,11 @@ export function InvitationFormScreen({
     setActiveSection(value);
   };
 
-  const handleSubmit = (): void => {
+  const handleSubmit = async (): Promise<void> => {
+    if (isSaving) {
+      return;
+    }
+
     if (!isSpeechSectionValid) {
       setActiveSection('speech');
 
@@ -455,12 +491,43 @@ export function InvitationFormScreen({
         form.speakerContact.trim(),
     };
 
-    navigation.navigate(
-      'InvitationPreview',
-      {
-        invitation,
-      },
-    );
+    setIsSaving(true);
+
+    try {
+      if (editingId) {
+        await updateInvitation(
+          editingId,
+          invitation,
+        );
+
+        // Regresa a la pantalla desde donde se abrió la edición.
+        navigation.goBack();
+
+        return;
+      }
+
+      const saved =
+        await createInvitation(invitation);
+
+      // Reemplaza el formulario para que "atrás" lleve al listado.
+      navigation.replace(
+        'InvitationPreview',
+        {
+          invitationId: saved.id,
+        },
+      );
+    } catch (saveError) {
+      console.error(
+        'Error saving invitation:',
+        saveError,
+      );
+
+      showError(
+        'No se pudo guardar la invitación. Intenta de nuevo.',
+      );
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const renderError = (): React.JSX.Element | null => {
@@ -863,13 +930,21 @@ export function InvitationFormScreen({
 
               <Button
                 mode="contained"
-                icon="eye-outline"
+                icon={
+                  editingId
+                    ? 'content-save-outline'
+                    : 'eye-outline'
+                }
                 style={styles.actionButton}
                 contentStyle={
                   styles.primaryButtonContent
                 }
+                loading={isSaving}
+                disabled={isSaving}
                 onPress={handleSubmit}>
-                Vista previa
+                {editingId
+                  ? 'Guardar'
+                  : 'Vista previa'}
               </Button>
             </View>
           </>
