@@ -13,6 +13,8 @@ import {InvitationTextInput} from '../../invitations/components/InvitationTextIn
 import {formatDisplayDate} from '../../invitations/utils/date.utils';
 
 import {useAssignments} from '../context/AssignmentsContext';
+import {useSettings} from '../../settings/context/SettingsContext';
+import {getNextMeetingDate} from '../../settings/utils/meeting.utils';
 import {useFeedback} from '../../../shared/feedback/FeedbackContext';
 import {useUnsavedChangesGuard} from '../../../shared/hooks/useUnsavedChangesGuard';
 import {
@@ -57,6 +59,8 @@ export function AssignmentFormScreen({
     useAssignments();
 
   const {showMessage} = useFeedback();
+
+  const {congregation} = useSettings().settings;
 
   const editingId = route.params?.assignmentId;
   const duplicateFromId = route.params?.duplicateFromId;
@@ -119,9 +123,19 @@ export function AssignmentFormScreen({
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
 
+  // Sin fecha elegida, el calendario abre en la próxima reunión entre semana.
   const datePickerValue = form.date
     ? new Date(`${form.date}T12:00:00`)
+    : congregation.midweekDay
+    ? getNextMeetingDate(congregation.midweekDay)
     : new Date();
+
+  /*
+   * Si la congregación no tiene sala auxiliar no se pregunta la sala,
+   * salvo que la asignación que se edita ya esté en la auxiliar.
+   */
+  const showRoomSelector =
+    congregation.hasAuxiliaryRoom || initialForm.room === 'Auxiliar';
 
   // El ayudante es opcional; el resto de los campos es obligatorio.
   const isFormValid =
@@ -276,27 +290,29 @@ export function AssignmentFormScreen({
             onPress={() => setShowDatePicker(true)}
           />
 
-          <View>
-            <Text variant="labelLarge" style={styles.label}>
-              Sala
-            </Text>
+          {showRoomSelector ? (
+            <View>
+              <Text variant="labelLarge" style={styles.label}>
+                Sala
+              </Text>
 
-            <SegmentedButtons
-              value={form.room}
-              onValueChange={value =>
-                updateField('room', value as AssignmentRoom)
-              }
-              buttons={ASSIGNMENT_ROOMS.map(room => ({
-                value: room,
-                label: room,
-                icon:
-                  room === 'Principal'
-                    ? 'home-outline'
-                    : 'home-variant-outline',
-              }))}
-              theme={SEGMENTED_THEME}
-            />
-          </View>
+              <SegmentedButtons
+                value={form.room}
+                onValueChange={value =>
+                  updateField('room', value as AssignmentRoom)
+                }
+                buttons={ASSIGNMENT_ROOMS.map(room => ({
+                  value: room,
+                  label: room,
+                  icon:
+                    room === 'Principal'
+                      ? 'home-outline'
+                      : 'home-variant-outline',
+                }))}
+                theme={SEGMENTED_THEME}
+              />
+            </View>
+          ) : null}
         </FormSection>
 
         {error ? (

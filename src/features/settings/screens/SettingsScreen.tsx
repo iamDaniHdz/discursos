@@ -1,50 +1,91 @@
 import React from 'react';
 
-import {
-  ScrollView,
-  StyleSheet,
-  View,
-} from 'react-native';
+import {ScrollView, StyleSheet} from 'react-native';
 
-import {
-  Card,
-  Divider,
-  Icon,
-  Text,
-  useTheme,
-} from 'react-native-paper';
+import {Card, Divider, Text, useTheme} from 'react-native-paper';
 
 import {BackupSection} from '../../backup/components/BackupSection';
+import {SettingsLinkRow} from '../components/SettingsLinkRow';
+import {useSettings} from '../context/SettingsContext';
+import {APP_VERSION, WEEK_DAYS} from '../constants/settings.constants';
+import {formatDisplayTime} from '../../invitations/utils/date.utils';
 
-export function SettingsScreen(): React.JSX.Element {
+import type {CongregationSettings, WeekDay} from '../models/settings.types';
+import type {SettingsScreenProps} from '../../../navigation/navigation.types';
+
+function formatMeeting(day: WeekDay | null, time: string): string | null {
+  if (!day) {
+    return null;
+  }
+
+  const label = WEEK_DAYS.find(item => item.value === day)?.label ?? '';
+
+  return time ? `${label} ${formatDisplayTime(time)}` : label;
+}
+
+/** "Sábado 7:00 p. m. · Martes 7:00 p. m." */
+function describeCongregation(congregation: CongregationSettings): string {
+  const meetings = [
+    formatMeeting(congregation.weekendDay, congregation.weekendTime),
+    formatMeeting(congregation.midweekDay, congregation.midweekTime),
+  ].filter(Boolean);
+
+  return meetings.length > 0
+    ? meetings.join(' · ')
+    : 'Agrega los días y horarios de las reuniones.';
+}
+
+export function SettingsScreen({
+  navigation,
+}: SettingsScreenProps): React.JSX.Element {
   const theme = useTheme();
+  const {settings} = useSettings();
+  const {congregation} = settings;
 
   return (
     <ScrollView
-      style={[
-        styles.screen,
-        {
-          backgroundColor:
-            theme.colors.background,
-        },
-      ]}
+      style={[styles.screen, {backgroundColor: theme.colors.background}]}
       contentContainerStyle={styles.container}
       showsVerticalScrollIndicator={false}>
-      <Text
-        variant="headlineMedium"
-        style={styles.title}>
+      <Text variant="headlineMedium" style={styles.title}>
         Ajustes
       </Text>
 
-      <Text
-        variant="bodyMedium"
-        style={styles.subtitle}>
-        Información y configuración de la aplicación
+      <Text variant="bodyMedium" style={styles.subtitle}>
+        Adapta la app a tu congregación
       </Text>
+
+      <Text variant="titleMedium" style={styles.sectionTitle}>
+        General
+      </Text>
+
+      <Card mode="contained" style={styles.card}>
+        <Card.Content>
+          <SettingsLinkRow
+            icon="home-city-outline"
+            title={congregation.name || 'Mi congregación'}
+            description={
+              congregation.name
+                ? describeCongregation(congregation)
+                : 'Configúrala para llenar las invitaciones y proponer fechas.'
+            }
+            onPress={() => navigation.navigate('CongregationSettings')}
+          />
+
+          <Divider style={styles.divider} />
+
+          <SettingsLinkRow
+            icon="message-text-outline"
+            title="Mensajes para compartir"
+            description="El texto que acompaña a las invitaciones y asignaciones."
+            onPress={() => navigation.navigate('MessageSettings')}
+          />
+        </Card.Content>
+      </Card>
 
       <Text
         variant="titleMedium"
-        style={styles.sectionTitle}>
+        style={[styles.sectionTitle, styles.sectionSpacing]}>
         Respaldo
       </Text>
 
@@ -53,178 +94,19 @@ export function SettingsScreen(): React.JSX.Element {
       <Text
         variant="titleMedium"
         style={[styles.sectionTitle, styles.sectionSpacing]}>
-        Aplicación
+        Información
       </Text>
 
-      <Card
-        mode="contained"
-        style={[
-          styles.card,
-          {
-            backgroundColor:
-              theme.colors.surface,
-          },
-        ]}>
+      <Card mode="contained" style={styles.card}>
         <Card.Content>
-          <View style={styles.informationRow}>
-            <View
-              style={[
-                styles.iconContainer,
-              ]}>
-              <Icon
-                source="application-outline"
-                size={22}
-                color={theme.colors.primary}
-              />
-            </View>
-
-            <View style={styles.informationContent}>
-              <Text
-                variant="labelLarge"
-                style={styles.informationLabel}>
-                Nombre
-              </Text>
-
-              <Text variant="bodyLarge">
-                Discursos
-              </Text>
-            </View>
-          </View>
-
-          <Divider style={styles.divider} />
-
-          <View style={styles.informationRow}>
-            <View
-              style={[
-                styles.iconContainer,
-              ]}>
-              <Icon
-                source="information-outline"
-                size={22}
-                color={theme.colors.primary}
-              />
-            </View>
-
-            <View style={styles.informationContent}>
-              <Text
-                variant="labelLarge"
-                style={styles.informationLabel}>
-                Versión
-              </Text>
-
-              <Text variant="bodyLarge">
-                1.0.0
-              </Text>
-            </View>
-          </View>
+          <SettingsLinkRow
+            icon="information-outline"
+            title="Acerca de Discursos"
+            description={`Versión ${APP_VERSION}`}
+            onPress={() => navigation.navigate('About')}
+          />
         </Card.Content>
       </Card>
-
-      <Text
-        variant="titleMedium"
-        style={styles.sectionTitle}>
-        Acerca de
-      </Text>
-
-      <Card
-        mode="contained"
-        style={[
-          styles.card,
-          {
-            backgroundColor:
-              theme.colors.surface,
-          },
-        ]}>
-        <Card.Content>
-          <View style={styles.aboutHeader}>
-            <View
-              style={[
-                styles.largeIconContainer,
-              ]}>
-              <Icon
-                source="calendar-text-outline"
-                size={32}
-                color={theme.colors.primary}
-              />
-            </View>
-
-            <View style={styles.aboutTitleContainer}>
-              <Text
-                variant="titleLarge"
-                style={styles.aboutTitle}>
-                Discursos
-              </Text>
-
-              <Text
-                variant="bodySmall"
-                style={styles.aboutCaption}>
-                Invitaciones digitales
-              </Text>
-            </View>
-          </View>
-
-          <Text
-            variant="bodyMedium"
-            style={styles.description}>
-            Aplicación para crear, visualizar y compartir
-            invitaciones digitales de discursos públicos.
-            Permite seleccionar el bosquejo, la congregación
-            anfitriona y los datos del orador de forma rápida
-            y sencilla.
-          </Text>
-        </Card.Content>
-      </Card>
-
-      <Text
-        variant="titleMedium"
-        style={styles.sectionTitle}>
-        Desarrollo
-      </Text>
-
-      <Card
-        mode="contained"
-        style={[
-          styles.card,
-          {
-            backgroundColor:
-              theme.colors.surface,
-          },
-        ]}>
-        <Card.Content>
-          <View style={styles.developerRow}>
-            <View
-              style={[
-                styles.developerIcon,
-              ]}>
-              <Icon
-                source="code-tags"
-                size={28}
-                color={theme.colors.primary}
-              />
-            </View>
-
-            <View style={styles.developerContent}>
-              <Text
-                variant="labelLarge"
-                style={styles.informationLabel}>
-                Desarrollado por
-              </Text>
-
-              <Text
-                variant="titleMedium"
-                style={styles.developerName}>
-                Daniel Hernández Cauich
-              </Text>
-            </View>
-          </View>
-        </Card.Content>
-      </Card>
-
-      <Text
-        variant="bodySmall"
-        style={styles.footerText}>
-        Discursos · Versión 1.0.0
-      </Text>
     </ScrollView>
   );
 }
@@ -253,7 +135,7 @@ const styles = StyleSheet.create({
   },
 
   sectionTitle: {
-    marginTop:10,
+    marginTop: 10,
     marginBottom: 10,
     fontWeight: '600',
   },
@@ -264,131 +146,10 @@ const styles = StyleSheet.create({
 
   card: {
     borderRadius: 16,
-  },
-
-  informationRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-
-  iconContainer: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#DCE8FF'
-  },
-
-  informationContent: {
-    flex: 1,
-    marginLeft: 14,
-  },
-
-  informationLabel: {
-    marginBottom: 2,
-    opacity: 0.65,
+    backgroundColor: '#FFFFFF',
   },
 
   divider: {
     marginVertical: 16,
-  },
-
-  statsGrid: {
-    flexDirection: 'row',
-    gap: 12,
-  },
-
-  statCard: {
-    flex: 1,
-    borderRadius: 16,
-  },
-
-  statContent: {
-    alignItems: 'center',
-    paddingHorizontal: 4,
-  },
-
-  statIconContainer: {
-    width: 48,
-    height: 48,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 10,
-    backgroundColor: "#DCE8FF"
-  },
-
-  statValue: {
-    fontWeight: '700',
-  },
-
-  statLabel: {
-    marginTop: 2,
-    textAlign: 'center',
-    opacity: 0.7,
-  },
-
-  aboutHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-
-  largeIconContainer: {
-    width: 58,
-    height: 58,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#DCE8FF',
-  },
-
-  aboutTitleContainer: {
-    flex: 1,
-    marginLeft: 16,
-  },
-
-  aboutTitle: {
-    fontWeight: '700',
-  },
-
-  aboutCaption: {
-    marginTop: 2,
-    opacity: 0.65,
-  },
-
-  description: {
-    marginTop: 18,
-    lineHeight: 22,
-    opacity: 0.8,
-  },
-
-  developerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-
-  developerIcon: {
-    width: 52,
-    height: 52,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#DCE8FF'
-  },
-
-  developerContent: {
-    flex: 1,
-    marginLeft: 16,
-  },
-
-  developerName: {
-    fontWeight: '600',
-  },
-
-  footerText: {
-    marginTop: 28,
-    textAlign: 'center',
-    opacity: 0.5,
   },
 });

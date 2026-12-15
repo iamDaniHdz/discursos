@@ -6,37 +6,15 @@ import { FAB, Text } from 'react-native-paper';
 
 import Share from 'react-native-share';
 
-import moment from 'moment';
-import 'moment/locale/es';
-
 import { AssignmentCard } from '../components/AssignmentCard';
 import { useAssignments } from '../context/AssignmentsContext';
+import { useSettings } from '../../settings/context/SettingsContext';
+import { buildAssignmentMessage } from '../../settings/utils/messages.utils';
 
-import type { SavedAssignment } from '../models/assignment.types';
 import type { AssignmentPreviewScreenProps } from '../../../navigation/navigation.types';
 
 /** A quién va dirigido el mensaje: la persona asignada o su ayudante. */
 type ShareRecipient = 'main' | 'helper';
-
-/** "martes 15 de diciembre" */
-function formatShareDate(date: string): string {
-  return moment(date).locale('es').format('dddd D [de] MMMM');
-}
-
-function buildShareMessage(
-  assignment: SavedAssignment,
-  recipient: ShareRecipient,
-): string {
-  const isHelper = recipient === 'helper';
-  const name = isHelper ? assignment.helper : assignment.name;
-  const role = isHelper ? ' como ayudante' : '';
-
-  return `Buen día hno(a) *${name}*, le compartimos su asignación${role} para la intervención *${
-    assignment.intervention
-  }* para el ${formatShareDate(assignment.date)} en la Sala ${
-    assignment.room
-  }. Saludos cordiales.`;
-}
 
 const PRIMARY_COLOR = '#345995';
 const ACTION_BACKGROUND = '#EDF1FD';
@@ -48,6 +26,7 @@ export function AssignmentPreviewScreen({
   const { assignmentId } = route.params;
   const { getAssignment } = useAssignments();
   const assignment = getAssignment(assignmentId);
+  const { settings } = useSettings();
 
   const viewShotRef = useRef<React.ComponentRef<typeof ViewShot>>(null);
   const [actionsOpen, setActionsOpen] = useState(false);
@@ -72,13 +51,13 @@ export function AssignmentPreviewScreen({
           type: 'image/png',
           failOnCancel: false,
           title: 'Asignación',
-          message: buildShareMessage(assignment, recipient),
+          message: buildAssignmentMessage(assignment, recipient, settings),
         });
       } catch (error) {
         console.error('Error sharing image:', error);
       }
     },
-    [assignment],
+    [assignment, settings],
   );
 
   const handleEdit = useCallback((): void => {

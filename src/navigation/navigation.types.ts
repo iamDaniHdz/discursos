@@ -56,7 +56,10 @@ export type AssignmentsStackParamList = {
 };
 
 export type SettingsStackParamList = {
-  Home: undefined;
+  Settings: undefined;
+  CongregationSettings: undefined;
+  MessageSettings: undefined;
+  About: undefined;
 };
 
 export type BottomTabParamList = {
@@ -122,3 +125,20 @@ export type AssignmentPreviewScreenProps =
     AssignmentsStackParamList,
     'AssignmentPreview'
   >;
+
+// Ajustes
+
+export type SettingsScreenProps = NativeStackScreenProps<
+  SettingsStackParamList,
+  'Settings'
+>;
+
+export type CongregationSettingsScreenProps = NativeStackScreenProps<
+  SettingsStackParamList,
+  'CongregationSettings'
+>;
+
+export type MessageSettingsScreenProps = NativeStackScreenProps<
+  SettingsStackParamList,
+  'MessageSettings'
+>;

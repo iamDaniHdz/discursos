@@ -9,6 +9,8 @@ import MaterialDesignIcons from '@react-native-vector-icons/material-design-icon
 import moment from 'moment';
 import 'moment/locale/es';
 
+import {useSettings} from '../../settings/context/SettingsContext';
+
 import type {AssignmentDraft} from '../models/assignment.types';
 
 type IconName = React.ComponentProps<typeof MaterialDesignIcons>['name'];
@@ -61,6 +63,8 @@ interface AssignmentCardProps {
 export function AssignmentCard({
   assignment,
 }: AssignmentCardProps): React.JSX.Element {
+  const {congregation} = useSettings().settings;
+
   const rows: Omit<InfoRowProps, 'isLast'>[] = [
     {icon: 'account-outline', label: 'PRINCIPAL', value: assignment.name},
     ...(assignment.helper
@@ -74,7 +78,10 @@ export function AssignmentCard({
       : []),
     {icon: 'calendar-outline', label: 'FECHA', value: formatLongDate(assignment.date)},
     {icon: 'message-outline', label: 'INTERVENCIÓN', value: assignment.intervention},
-    {icon: 'door-open', label: 'SALA', value: assignment.room},
+    // Con una sola sala no hace falta indicarla.
+    ...(congregation.hasAuxiliaryRoom || assignment.room === 'Auxiliar'
+      ? [{icon: 'door-open' as IconName, label: 'SALA', value: assignment.room}]
+      : []),
   ];
 
   return (

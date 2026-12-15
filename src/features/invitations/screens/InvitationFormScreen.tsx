@@ -33,6 +33,8 @@ import type {
 } from '../../../navigation/navigation.types';
 
 import groupsJson from '../../../data/groups.json';
+import {useSettings} from '../../settings/context/SettingsContext';
+import {getNextMeetingDate} from '../../settings/utils/meeting.utils';
 import speakersJson from '../../../data/speakers.json';
 import speechesJson from '../../../data/speeches.json';
 
@@ -84,6 +86,8 @@ export function InvitationFormScreen({
 
   const {showMessage} = useFeedback();
 
+  const {congregation} = useSettings().settings;
+
   const editingId = route.params?.invitationId;
   const duplicateFromId = route.params?.duplicateFromId;
 
@@ -99,8 +103,13 @@ export function InvitationFormScreen({
         ? getInvitation(sourceId)
         : undefined;
 
+      // Una invitación nueva empieza con los datos de mi congregación.
       if (!existing) {
-        return INITIAL_FORM;
+        return {
+          ...INITIAL_FORM,
+          hostCongregation: congregation.name,
+          speechTime: congregation.weekendTime,
+        };
       }
 
       return {
@@ -149,9 +158,12 @@ export function InvitationFormScreen({
   const [groupSuggestions, setGroupSuggestions] =
     useState<Group[]>([]);
 
+  // Sin fecha elegida, el calendario abre en la próxima reunión del fin de semana.
   const datePickerValue = form.speechDate
     ? new Date(`${form.speechDate}T12:00:00`)
-    : new Date();
+    : congregation.weekendDay
+      ? getNextMeetingDate(congregation.weekendDay)
+      : new Date();
 
   const timePickerValue = form.speechTime
     ? new Date(`2000-01-01T${form.speechTime}:00`)
