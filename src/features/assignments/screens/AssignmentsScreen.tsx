@@ -1,6 +1,6 @@
 import React, {useMemo, useState} from 'react';
 
-import {Alert, SectionList, StyleSheet, View} from 'react-native';
+import {Alert, Pressable, SectionList, StyleSheet, View} from 'react-native';
 
 import {
   ActivityIndicator,
@@ -19,82 +19,200 @@ import MaterialDesignIcons from '@react-native-vector-icons/material-design-icon
 import moment from 'moment';
 import 'moment/locale/es';
 
+import {
+  FilterSelect,
+  type FilterSelectOption,
+} from '../../invitations/components/FilterSelect';
 import {formatInvitationDate} from '../../invitations/components/InvitationCard';
 import {useAssignments} from '../context/AssignmentsContext';
+import {parseIntervention} from '../constants/assignment.constants';
 
-import type {SavedAssignment} from '../models/assignment.types';
+import type {
+  AssignmentRoom,
+  SavedAssignment,
+} from '../models/assignment.types';
 import type {AssignmentsScreenProps} from '../../../navigation/navigation.types';
 
 /** Colores del menú de cada tarjeta, en la gama azul de la app. */
 const MENU_ITEM_THEME = {colors: {onSurfaceVariant: '#345995'}};
 
-interface AssignmentSection {
-  title: string;
-  data: SavedAssignment[];
-}
+const MONTH_NAMES = moment.localeData('es').months();
 
-function getTodayKey(): string {
-  const today = new Date();
-  const month = String(today.getMonth() + 1).padStart(2, '0');
-  const day = String(today.getDate()).padStart(2, '0');
-
-  return `${today.getFullYear()}-${month}-${day}`;
-}
+const MONTH_KEYS = MONTH_NAMES.map((_, index) =>
+  String(index + 1).padStart(2, '0'),
+);
 
 function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 /*
- * Agrupa por mes: primero el mes actual y los siguientes (del más
- * cercano al más lejano) y después los anteriores (del más reciente
- * al más antiguo), igual que el listado de Discursos.
+ * Las semanas van de lunes a domingo. Cada semana pertenece al mes
+ * (y al año) en que cae su lunes, así una semana nunca aparece en
+ * dos meses distintos. La "clave" de una semana es la fecha de su
+ * lunes en formato YYYY-MM-DD.
+ */
+function getWeekKey(date: string | Date): string {
+  return moment(date).startOf('isoWeek').format('YYYY-MM-DD');
+}
+
+/** Lunes de cada semana que pertenece al mes indicado. */
+function getWeeksOfMonth(year: string, month: string): string[] {
+  const firstDay = moment(`${year}-${month}-01`);
+  let monday = firstDay.clone().startOf('isoWeek');
+
+  if (monday.isBefore(firstDay)) {
+    monday = monday.add(1, 'week');
+  }
+
+  const weeks: string[] = [];
+
+  while (monday.format('MM') === month) {
+    weeks.push(monday.format('YYYY-MM-DD'));
+    monday = monday.clone().add(1, 'week');
+  }
+
+  return weeks;
+}
+
+/** Mes abreviado sin punto: "dic", "ene". */
+function shortMonth(date: moment.Moment): string {
+  return date.format('MMM').replace('.', '');
+}
+
+/*
+ * "14-20 de dic de 2026". Si la semana cruza de mes:
+ * "30 de nov-6 de dic de 2026", y si cruza de año:
+ * "28 de dic de 2026-3 de ene de 2027".
+ */
+function formatWeekShort(weekKey: string): string {
+  const start = moment(weekKey).locale('es');
+  const end = start.clone().add(6, 'days');
+  const endText = `${end.format('D')} de ${shortMonth(end)} de ${end.format(
+    'YYYY',
+  )}`;
+
+  if (start.month() === end.month()) {
+    return `${start.format('D')}-${endText}`;
+  }
+
+  if (start.year() === end.year()) {
+    return `${start.format('D')} de ${shortMonth(start)}-${endText}`;
+  }
+
+  return `${start.format('D')} de ${shortMonth(start)} de ${start.format(
+    'YYYY',
+  )}-${endText}`;
+}
+
+/** "Semana del 14 al 20 de diciembre" o "Semana del 29 de diciembre al 4 de enero". */
+function formatWeekTitle(weekKey: string): string {
+  const start = moment(weekKey).locale('es');
+  const end = start.clone().add(6, 'days');
+
+  return start.month() === end.month()
+    ? `Semana del ${start.format('D')} al ${end.format('D [de] MMMM')}`
+    : `Semana del ${start.format('D [de] MMMM')} al ${end.format(
+        'D [de] MMMM',
+      )}`;
+}
+
+function getTodayKey(): string {
+  return moment().format('YYYY-MM-DD');
+}
+
+/** Asignaciones de una misma semana con la misma intervención. */
+interface AssignmentGroup {
+  key: string;
+  intervention: string;
+  number: string | null;
+  assignments: SavedAssignment[];
+}
+
+interface AssignmentSection {
+  key: string;
+  title: string;
+  data: AssignmentGroup[];
+}
+
+const ROOM_ORDER: Record<AssignmentRoom, number> = {
+  Principal: 0,
+  Auxiliar: 1,
+};
+
+/*
+ * Agrupa por semana (de la más antigua a la más reciente) y, dentro
+ * de cada semana, junta en una sola tarjeta las asignaciones con la
+ * misma intervención (ej. "4. Empecemos conversaciones").
  */
 function buildSections(assignments: SavedAssignment[]): AssignmentSection[] {
-  const currentMonthKey = getTodayKey().slice(0, 7);
-  const groups = new Map<string, SavedAssignment[]>();
+  const weeks = new Map<string, Map<string, SavedAssignment[]>>();
 
   assignments.forEach(assignment => {
-    const key = assignment.date.slice(0, 7);
-    groups.set(key, [...(groups.get(key) ?? []), assignment]);
+    const weekKey = getWeekKey(assignment.date);
+    const groups = weeks.get(weekKey) ?? new Map<string, SavedAssignment[]>();
+
+    groups.set(assignment.intervention, [
+      ...(groups.get(assignment.intervention) ?? []),
+      assignment,
+    ]);
+    weeks.set(weekKey, groups);
   });
 
-  const keys = Array.from(groups.keys());
+  return Array.from(weeks.keys())
+    .sort((a, b) => a.localeCompare(b))
+    .map(weekKey => {
+      const groups =
+        weeks.get(weekKey) ?? new Map<string, SavedAssignment[]>();
 
-  const upcomingKeys = keys
-    .filter(key => key >= currentMonthKey)
-    .sort((a, b) => a.localeCompare(b));
+      const data: AssignmentGroup[] = Array.from(groups.entries())
+        .sort(([a], [b]) => a.localeCompare(b, 'es', {numeric: true}))
+        .map(([intervention, items]) => ({
+          key: `${weekKey}-${intervention}`,
+          intervention,
+          number: parseIntervention(intervention).number,
+          // Primero la sala principal y luego la auxiliar.
+          assignments: [...items].sort(
+            (a, b) =>
+              ROOM_ORDER[a.room] - ROOM_ORDER[b.room] ||
+              a.date.localeCompare(b.date),
+          ),
+        }));
 
-  const pastKeys = keys
-    .filter(key => key < currentMonthKey)
-    .sort((a, b) => b.localeCompare(a));
-
-  const toSection = (key: string, isPast: boolean): AssignmentSection => ({
-    title: capitalize(moment(`${key}-01`).locale('es').format('MMMM YYYY')),
-    data: (groups.get(key) ?? []).sort((a, b) =>
-      isPast ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date),
-    ),
-  });
-
-  return [
-    ...upcomingKeys.map(key => toSection(key, false)),
-    ...pastKeys.map(key => toSection(key, true)),
-  ];
+      return {key: weekKey, title: formatWeekTitle(weekKey), data};
+    });
 }
 
-interface AssignmentListItemProps {
-  assignment: SavedAssignment;
+interface PersonRowProps {
+  name: string;
+}
+
+function PersonRow({name}: PersonRowProps): React.JSX.Element {
+  return (
+    <View style={styles.personRow}>
+      <View style={styles.personIcon}>
+        <MaterialDesignIcons name="account-outline" size={20} color="#5F6170" />
+      </View>
+      <Text variant="bodyLarge" style={styles.personName} numberOfLines={1}>
+        {name}
+      </Text>
+    </View>
+  );
+}
+
+interface AssignmentGroupCardProps {
+  group: AssignmentGroup;
   isPast: boolean;
-  onEdit: () => void;
-  onDelete: () => void;
+  onEdit: (assignment: SavedAssignment) => void;
+  onDelete: (assignment: SavedAssignment) => void;
 }
 
-function AssignmentListItem({
-  assignment,
+function AssignmentGroupCard({
+  group,
   isPast,
   onEdit,
   onDelete,
-}: AssignmentListItemProps): React.JSX.Element {
+}: AssignmentGroupCardProps): React.JSX.Element {
   const theme = useTheme();
   const [menuVisible, setMenuVisible] = useState(false);
 
@@ -103,16 +221,32 @@ function AssignmentListItem({
     action();
   };
 
+  // Si hay dos asignaciones en la misma sala, el menú también muestra el nombre.
+  const menuLabel = (assignment: SavedAssignment): string => {
+    const sameRoom = group.assignments.filter(
+      item => item.room === assignment.room,
+    ).length;
+    const room = `sala ${assignment.room.toLowerCase()}`;
+
+    return sameRoom > 1 ? `${room} · ${assignment.name}` : room;
+  };
+
   return (
-    <Card
-      mode="contained"
-      style={[styles.card, isPast && styles.cardPast]}
-      onPress={onEdit}>
-      <Card.Content style={styles.cardContent}>
+    <Card mode="contained" style={[styles.card, isPast && styles.cardPast]}>
+      <Card.Content>
         <View style={styles.cardHeader}>
-          <View style={styles.badge}>
-            <Text style={styles.badgeText}>Sala {assignment.room}</Text>
-          </View>
+          {group.number ? (
+            <View style={styles.badge}>
+              <MaterialDesignIcons
+                name="book-open-variant"
+                size={16}
+                color="#1849DC"
+              />
+              <Text style={styles.badgeText}>Asignación {group.number}</Text>
+            </View>
+          ) : (
+            <View />
+          )}
 
           <Menu
             visible={menuVisible}
@@ -127,64 +261,53 @@ function AssignmentListItem({
                 accessibilityLabel="Más opciones"
               />
             }>
-            <Menu.Item
-              leadingIcon="pencil-outline"
-              title="Editar"
-              theme={MENU_ITEM_THEME}
-              titleStyle={styles.cardMenuText}
-              onPress={closeMenuAnd(onEdit)}
-            />
-            <Menu.Item
-              leadingIcon="delete-outline"
-              title="Eliminar"
-              theme={{colors: {onSurfaceVariant: theme.colors.error}}}
-              titleStyle={{color: theme.colors.error}}
-              onPress={closeMenuAnd(onDelete)}
-            />
+            {group.assignments.map(assignment => (
+              <Menu.Item
+                key={`edit-${assignment.id}`}
+                leadingIcon="pencil-outline"
+                title={`Editar ${menuLabel(assignment)}`}
+                theme={MENU_ITEM_THEME}
+                titleStyle={styles.cardMenuText}
+                onPress={closeMenuAnd(() => onEdit(assignment))}
+              />
+            ))}
+            {group.assignments.map(assignment => (
+              <Menu.Item
+                key={`delete-${assignment.id}`}
+                leadingIcon="delete-outline"
+                title={`Eliminar ${menuLabel(assignment)}`}
+                theme={{colors: {onSurfaceVariant: theme.colors.error}}}
+                titleStyle={{color: theme.colors.error}}
+                onPress={closeMenuAnd(() => onDelete(assignment))}
+              />
+            ))}
           </Menu>
         </View>
 
-        <Text variant="titleMedium" style={styles.title} numberOfLines={2}>
-          {assignment.intervention}
+        <Text variant="titleMedium" style={styles.title}>
+          {group.intervention}
         </Text>
 
-        <View style={styles.metaRow}>
-          <MaterialDesignIcons
-            name="account-outline"
-            size={16}
-            color={theme.colors.outline}
-          />
-          <Text variant="bodyMedium" style={styles.metaText} numberOfLines={1}>
-            {assignment.name}
-          </Text>
-        </View>
-
-        {assignment.helper ? (
-          <View style={styles.metaRow}>
-            <MaterialDesignIcons
-              name="account-multiple-outline"
-              size={16}
-              color={theme.colors.outline}
-            />
-            <Text
-              variant="bodyMedium"
-              style={styles.metaText}
-              numberOfLines={1}>
-              {assignment.helper}
+        {group.assignments.map((assignment, index) => (
+          <Pressable
+            key={assignment.id}
+            onPress={() => onEdit(assignment)}
+            accessibilityRole="button"
+            accessibilityLabel={`Editar asignación de ${assignment.name}`}
+            style={({pressed}) => [
+              styles.roomBlock,
+              index > 0 && styles.roomBlockDivider,
+              pressed && styles.roomBlockPressed,
+            ]}>
+            <Text variant="bodyMedium" style={styles.roomLabel}>
+              Sala {assignment.room.toLowerCase()}
             </Text>
-          </View>
-        ) : null}
 
-        <View style={styles.metaRow}>
-          <MaterialDesignIcons
-            name="calendar-outline"
-            size={16}
-            color={theme.colors.outline}
-          />
-          <Text variant="bodyMedium" style={styles.metaText}>
-            {formatInvitationDate(assignment.date)}
-          </Text>
-        </View>
+            <PersonRow name={assignment.name} />
+
+            {assignment.helper ? <PersonRow name={assignment.helper} /> : null}
+          </Pressable>
+        ))}
       </Card.Content>
     </Card>
   );
@@ -197,8 +320,85 @@ export function AssignmentsScreen({
   const insets = useSafeAreaInsets();
   const {assignments, isLoading, deleteAssignment} = useAssignments();
 
-  const sections = useMemo(() => buildSections(assignments), [assignments]);
   const todayKey = getTodayKey();
+  const currentWeekKey = getWeekKey(todayKey);
+  const currentYear = currentWeekKey.slice(0, 4);
+  const currentMonth = currentWeekKey.slice(5, 7);
+
+  // Por defecto: año, mes y semana actuales.
+  const [yearFilter, setYearFilter] = useState<string>(currentYear);
+  const [monthFilter, setMonthFilter] = useState<string | null>(currentMonth);
+  const [weekFilter, setWeekFilter] = useState<string | null>(currentWeekKey);
+
+  const isOnCurrentWeek =
+    yearFilter === currentYear &&
+    monthFilter === currentMonth &&
+    weekFilter === currentWeekKey;
+
+  // Años con asignaciones, más el actual y el elegido, del más reciente al más antiguo.
+  const years = useMemo(() => {
+    const set = new Set(
+      assignments.map(assignment =>
+        getWeekKey(assignment.date).slice(0, 4),
+      ),
+    );
+    set.add(currentYear);
+    set.add(yearFilter);
+
+    return Array.from(set).sort((a, b) => b.localeCompare(a));
+  }, [assignments, currentYear, yearFilter]);
+
+  const weeks = monthFilter ? getWeeksOfMonth(yearFilter, monthFilter) : [];
+
+  const yearOptions: FilterSelectOption<string>[] = years.map(year => ({
+    value: year,
+    label: year,
+  }));
+
+  const monthOptions: FilterSelectOption<string | null>[] = [
+    {value: null, label: 'Todos'},
+    ...MONTH_KEYS.map((key, index) => ({
+      value: key,
+      label: capitalize(MONTH_NAMES[index]),
+    })),
+  ];
+
+  const weekOptions: FilterSelectOption<string | null>[] = [
+    {value: null, label: 'Todas'},
+    ...weeks.map(week => ({
+      value: week,
+      label: formatWeekShort(week),
+    })),
+  ];
+
+  // Al cambiar año o mes, la semana vuelve a "Todas".
+  const handleYearChange = (year: string): void => {
+    setYearFilter(year);
+    setWeekFilter(null);
+  };
+
+  const handleMonthChange = (month: string | null): void => {
+    setMonthFilter(month);
+    setWeekFilter(null);
+  };
+
+  const goToCurrentWeek = (): void => {
+    setYearFilter(currentYear);
+    setMonthFilter(currentMonth);
+    setWeekFilter(currentWeekKey);
+  };
+
+  const filteredAssignments = assignments.filter(assignment => {
+    const weekKey = getWeekKey(assignment.date);
+
+    return (
+      weekKey.slice(0, 4) === yearFilter &&
+      (monthFilter === null || weekKey.slice(5, 7) === monthFilter) &&
+      (weekFilter === null || weekKey === weekFilter)
+    );
+  });
+
+  const sections = buildSections(filteredAssignments);
 
   const handleCreate = (): void => {
     navigation.navigate('AssignmentForm');
@@ -227,6 +427,25 @@ export function AssignmentsScreen({
     );
   };
 
+  const hasAssignments = assignments.length > 0;
+
+  let emptyTitle = 'No hay asignaciones creadas';
+  let emptyDescription =
+    'Comienza creando tu primera asignación. Se guardará en tu dispositivo para que puedas consultarla o editarla cuando quieras.';
+
+  if (hasAssignments) {
+    emptyDescription =
+      'Elige otra semana o mes, o crea una nueva asignación.';
+
+    if (weekFilter) {
+      emptyTitle = 'Sin asignaciones esta semana';
+    } else if (monthFilter) {
+      emptyTitle = 'Sin asignaciones este mes';
+    } else {
+      emptyTitle = 'Sin asignaciones este año';
+    }
+  }
+
   const renderEmptyState = (): React.JSX.Element => (
     <View style={styles.emptyState}>
       <MaterialDesignIcons
@@ -237,12 +456,11 @@ export function AssignmentsScreen({
       />
 
       <Text variant="headlineSmall" style={styles.emptyTitle}>
-        No hay asignaciones creadas
+        {emptyTitle}
       </Text>
 
       <Text variant="bodyMedium" style={styles.emptyDescription}>
-        Comienza creando tu primera asignación. Se guardará en tu dispositivo
-        para que puedas consultarla o editarla cuando quieras.
+        {emptyDescription}
       </Text>
     </View>
   );
@@ -258,7 +476,7 @@ export function AssignmentsScreen({
           Asignaciones
         </Text>
 
-        {assignments.length > 0 ? (
+        {hasAssignments ? (
           <Text variant="bodyMedium" style={styles.headerSubtitle}>
             {assignments.length}{' '}
             {assignments.length === 1
@@ -268,12 +486,54 @@ export function AssignmentsScreen({
         ) : null}
       </View>
 
+      {hasAssignments ? (
+        <View style={styles.filters}>
+          <View style={styles.filtersRow}>
+            <FilterSelect
+              label="Mes"
+              value={monthFilter}
+              options={monthOptions}
+              onChange={handleMonthChange}
+              style={styles.flexField}
+            />
+
+            <FilterSelect
+              label="Año"
+              value={yearFilter}
+              options={yearOptions}
+              onChange={handleYearChange}
+              style={styles.yearField}
+            />
+
+            <IconButton
+              icon="calendar-today"
+              mode="outlined"
+              size={22}
+              iconColor="#345995"
+              disabled={isOnCurrentWeek}
+              style={styles.todayButton}
+              onPress={goToCurrentWeek}
+              accessibilityLabel="Ir a la semana actual"
+            />
+          </View>
+
+          {monthFilter ? (
+            <FilterSelect
+              label="Semana"
+              value={weekFilter}
+              options={weekOptions}
+              onChange={setWeekFilter}
+            />
+          ) : null}
+        </View>
+      ) : null}
+
       {isLoading ? (
         <ActivityIndicator style={styles.loader} />
       ) : (
         <SectionList
           sections={sections}
-          keyExtractor={item => item.id}
+          keyExtractor={item => item.key}
           contentContainerStyle={[
             styles.listContent,
             sections.length === 0 && styles.listContentEmpty,
@@ -287,11 +547,13 @@ export function AssignmentsScreen({
             </Text>
           )}
           renderItem={({item}) => (
-            <AssignmentListItem
-              assignment={item}
-              isPast={item.date < todayKey}
-              onEdit={() => handleEdit(item)}
-              onDelete={() => handleDelete(item)}
+            <AssignmentGroupCard
+              group={item}
+              isPast={item.assignments.every(
+                assignment => assignment.date < todayKey,
+              )}
+              onEdit={handleEdit}
+              onDelete={handleDelete}
             />
           )}
         />
@@ -328,6 +590,36 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
 
+  filters: {
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingTop: 4,
+    paddingBottom: 4,
+  },
+
+  filtersRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+
+  flexField: {
+    flex: 1,
+  },
+
+  yearField: {
+    width: 104,
+  },
+
+  todayButton: {
+    margin: 0,
+    width: 52,
+    height: 52,
+    borderRadius: 12,
+    borderColor: '#C9CCD6',
+    backgroundColor: '#FFFFFF',
+  },
+
   loader: {
     marginTop: 48,
   },
@@ -362,10 +654,6 @@ const styles = StyleSheet.create({
     opacity: 0.65,
   },
 
-  cardContent: {
-    gap: 6,
-  },
-
   cardHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -373,6 +661,9 @@ const styles = StyleSheet.create({
   },
 
   badge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     backgroundColor: '#DAE2FB',
     paddingVertical: 4,
     paddingHorizontal: 12,
@@ -401,19 +692,54 @@ const styles = StyleSheet.create({
   },
 
   title: {
+    fontSize: 19,
+    lineHeight: 26,
     fontWeight: '700',
+    marginTop: 4,
     marginBottom: 4,
   },
 
-  metaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  roomBlock: {
     gap: 8,
+    paddingVertical: 10,
+    borderRadius: 12,
   },
 
-  metaText: {
+  roomBlockDivider: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: '#D6DDEF',
+    borderRadius: 0,
+    marginTop: 4,
+    paddingTop: 14,
+  },
+
+  roomBlockPressed: {
+    opacity: 0.6,
+  },
+
+  roomLabel: {
+    color: '#7A7A9D',
+    fontWeight: '600',
+  },
+
+  personRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+
+  personIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#EDF1FD',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+
+  personName: {
     flex: 1,
-    color: '#5F6170',
+    color: '#1A1B20',
   },
 
   emptyState: {
