@@ -30,6 +30,10 @@ export type AssignmentsStackParamList = {
         assignmentId?: string;
       }
     | undefined;
+
+  AssignmentPreview: {
+    assignmentId: string;
+  };
 };
 
 export type SettingsStackParamList = {
@@ -89,4 +93,10 @@ export type AssignmentFormScreenProps =
   NativeStackScreenProps<
     AssignmentsStackParamList,
     'AssignmentForm'
+  >;
+
+export type AssignmentPreviewScreenProps =
+  NativeStackScreenProps<
+    AssignmentsStackParamList,
+    'AssignmentPreview'
   >;

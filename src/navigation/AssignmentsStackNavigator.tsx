@@ -4,6 +4,7 @@ import {createNativeStackNavigator} from '@react-navigation/native-stack';
 
 import {AssignmentsScreen} from '../features/assignments/screens/AssignmentsScreen';
 import {AssignmentFormScreen} from '../features/assignments/screens/AssignmentFormScreen';
+import {AssignmentPreviewScreen} from '../features/assignments/screens/AssignmentPreviewScreen';
 
 import type {AssignmentsStackParamList} from './navigation.types';
 
@@ -38,6 +39,18 @@ export function AssignmentsStackNavigator(): React.JSX.Element {
             backgroundColor: '#F9F9FF',
           },
         })}
+      />
+
+      <Stack.Screen
+        name="AssignmentPreview"
+        component={AssignmentPreviewScreen}
+        options={{
+          title: 'Asignación',
+          headerTitleAlign: 'center',
+          headerStyle: {
+            backgroundColor: '#F9F9FF',
+          },
+        }}
       />
     </Stack.Navigator>
   );

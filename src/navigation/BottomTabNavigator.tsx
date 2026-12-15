@@ -35,7 +35,7 @@ export function BottomTabNavigator(): React.JSX.Element {
               break;
 
             case 'AssignmentsStack':
-              iconName = 'clipboard-text-outline';
+              iconName = 'account-multiple-outline';
               break;
 
             case 'SettingsStack':

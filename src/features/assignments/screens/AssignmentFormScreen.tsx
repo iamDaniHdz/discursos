@@ -163,11 +163,17 @@ export function AssignmentFormScreen({
     try {
       if (editingId) {
         await updateAssignment(editingId, assignment);
-      } else {
-        await createAssignment(assignment);
+
+        // Regresa a la pantalla desde donde se abrió la edición.
+        navigation.goBack();
+
+        return;
       }
 
-      navigation.goBack();
+      const saved = await createAssignment(assignment);
+
+      // Reemplaza el formulario para que "atrás" lleve al listado.
+      navigation.replace('AssignmentPreview', {assignmentId: saved.id});
     } catch (saveError) {
       console.error('Error saving assignment:', saveError);
 

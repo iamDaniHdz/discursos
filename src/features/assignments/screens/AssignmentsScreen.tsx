@@ -203,6 +203,7 @@ function PersonRow({name}: PersonRowProps): React.JSX.Element {
 interface AssignmentGroupCardProps {
   group: AssignmentGroup;
   isPast: boolean;
+  onOpen: (assignment: SavedAssignment) => void;
   onEdit: (assignment: SavedAssignment) => void;
   onDelete: (assignment: SavedAssignment) => void;
 }
@@ -210,6 +211,7 @@ interface AssignmentGroupCardProps {
 function AssignmentGroupCard({
   group,
   isPast,
+  onOpen,
   onEdit,
   onDelete,
 }: AssignmentGroupCardProps): React.JSX.Element {
@@ -263,6 +265,16 @@ function AssignmentGroupCard({
             }>
             {group.assignments.map(assignment => (
               <Menu.Item
+                key={`open-${assignment.id}`}
+                leadingIcon="share-variant-outline"
+                title={`Ver y compartir ${menuLabel(assignment)}`}
+                theme={MENU_ITEM_THEME}
+                titleStyle={styles.cardMenuText}
+                onPress={closeMenuAnd(() => onOpen(assignment))}
+              />
+            ))}
+            {group.assignments.map(assignment => (
+              <Menu.Item
                 key={`edit-${assignment.id}`}
                 leadingIcon="pencil-outline"
                 title={`Editar ${menuLabel(assignment)}`}
@@ -291,9 +303,9 @@ function AssignmentGroupCard({
         {group.assignments.map((assignment, index) => (
           <Pressable
             key={assignment.id}
-            onPress={() => onEdit(assignment)}
+            onPress={() => onOpen(assignment)}
             accessibilityRole="button"
-            accessibilityLabel={`Editar asignación de ${assignment.name}`}
+            accessibilityLabel={`Ver asignación de ${assignment.name}`}
             style={({pressed}) => [
               styles.roomBlock,
               index > 0 && styles.roomBlockDivider,
@@ -402,6 +414,10 @@ export function AssignmentsScreen({
 
   const handleCreate = (): void => {
     navigation.navigate('AssignmentForm');
+  };
+
+  const handleOpen = (assignment: SavedAssignment): void => {
+    navigation.navigate('AssignmentPreview', {assignmentId: assignment.id});
   };
 
   const handleEdit = (assignment: SavedAssignment): void => {
@@ -552,6 +568,7 @@ export function AssignmentsScreen({
               isPast={item.assignments.every(
                 assignment => assignment.date < todayKey,
               )}
+              onOpen={handleOpen}
               onEdit={handleEdit}
               onDelete={handleDelete}
             />
