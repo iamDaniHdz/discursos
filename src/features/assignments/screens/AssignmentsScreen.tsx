@@ -186,6 +186,7 @@ interface AssignmentGroupCardProps {
   isPast: boolean;
   onOpen: (assignment: SavedAssignment) => void;
   onEdit: (assignment: SavedAssignment) => void;
+  onDuplicate: (assignment: SavedAssignment) => void;
   onDelete: (assignment: SavedAssignment) => void;
 }
 
@@ -194,6 +195,7 @@ function AssignmentGroupCard({
   isPast,
   onOpen,
   onEdit,
+  onDuplicate,
   onDelete,
 }: AssignmentGroupCardProps): React.JSX.Element {
   const theme = useTheme();
@@ -262,6 +264,16 @@ function AssignmentGroupCard({
                 theme={MENU_ITEM_THEME}
                 titleStyle={styles.cardMenuText}
                 onPress={closeMenuAnd(() => onEdit(assignment))}
+              />
+            ))}
+            {group.assignments.map(assignment => (
+              <Menu.Item
+                key={`duplicate-${assignment.id}`}
+                leadingIcon="content-copy"
+                title={`Duplicar ${menuLabel(assignment)}`}
+                theme={MENU_ITEM_THEME}
+                titleStyle={styles.cardMenuText}
+                onPress={closeMenuAnd(() => onDuplicate(assignment))}
               />
             ))}
             {group.assignments.map(assignment => (
@@ -405,6 +417,11 @@ export function AssignmentsScreen({
 
   const handleEdit = (assignment: SavedAssignment): void => {
     navigation.navigate('AssignmentForm', {assignmentId: assignment.id});
+  };
+
+  // Abre el formulario como asignación nueva, con los datos de esta.
+  const handleDuplicate = (assignment: SavedAssignment): void => {
+    navigation.navigate('AssignmentForm', {duplicateFromId: assignment.id});
   };
 
   // Elemento pendiente de confirmar en el diálogo de eliminar.
@@ -566,6 +583,7 @@ export function AssignmentsScreen({
               )}
               onOpen={handleOpen}
               onEdit={handleEdit}
+              onDuplicate={handleDuplicate}
               onDelete={handleDelete}
             />
           )}

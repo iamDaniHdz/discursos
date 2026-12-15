@@ -17,6 +17,8 @@ interface ConfirmDialogProps {
   onDismiss: () => void;
   cancelLabel?: string;
   icon?: IconName;
+  /** Icono del botón de confirmar; en modo destructivo, por defecto un bote de basura. */
+  confirmIcon?: IconName;
   /** Muestra el diálogo en rojo para acciones peligrosas (por ejemplo, eliminar). */
   destructive?: boolean;
 }
@@ -35,6 +37,7 @@ export function ConfirmDialog({
   cancelLabel = 'Cancelar',
   icon = 'alert-outline',
   destructive = false,
+  confirmIcon,
 }: ConfirmDialogProps): React.JSX.Element {
   const {colors} = useTheme();
 
@@ -74,7 +77,7 @@ export function ConfirmDialog({
             onPress={onConfirm}
             buttonColor={accent}
             textColor={destructive ? colors.onError : colors.onPrimary}
-            icon={destructive ? 'delete-outline' : undefined}
+            icon={confirmIcon ?? (destructive ? 'delete-outline' : undefined)}
             style={styles.button}
             contentStyle={styles.buttonContent}>
             {confirmLabel}

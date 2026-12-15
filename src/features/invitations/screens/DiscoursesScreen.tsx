@@ -216,6 +216,7 @@ interface InvitationListItemProps {
   isPast: boolean;
   onOpen: () => void;
   onEdit: () => void;
+  onDuplicate: () => void;
   onDelete: () => void;
 }
 
@@ -224,6 +225,7 @@ function InvitationListItem({
   isPast,
   onOpen,
   onEdit,
+  onDuplicate,
   onDelete,
 }: InvitationListItemProps): React.JSX.Element {
   const theme = useTheme();
@@ -278,6 +280,13 @@ function InvitationListItem({
               theme={MENU_ITEM_THEME}
               titleStyle={styles.cardMenuText}
               onPress={closeMenuAnd(onEdit)}
+            />
+            <Menu.Item
+              leadingIcon="content-copy"
+              title="Duplicar"
+              theme={MENU_ITEM_THEME}
+              titleStyle={styles.cardMenuText}
+              onPress={closeMenuAnd(onDuplicate)}
             />
             <Menu.Item
               leadingIcon="delete-outline"
@@ -418,6 +427,11 @@ export function DiscoursesScreen({
 
   const handleEdit = (invitation: SavedInvitation): void => {
     navigation.navigate('InvitationForm', {invitationId: invitation.id});
+  };
+
+  // Abre el formulario como invitación nueva, con los datos de esta.
+  const handleDuplicate = (invitation: SavedInvitation): void => {
+    navigation.navigate('InvitationForm', {duplicateFromId: invitation.id});
   };
 
   // Elemento pendiente de confirmar en el diálogo de eliminar.
@@ -643,6 +657,7 @@ export function DiscoursesScreen({
               isPast={item.speechDate < todayKey}
               onOpen={() => handleOpen(item)}
               onEdit={() => handleEdit(item)}
+              onDuplicate={() => handleDuplicate(item)}
               onDelete={() => handleDelete(item)}
             />
           )}

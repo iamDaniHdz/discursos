@@ -28,6 +28,8 @@ export type DiscoursesStackParamList = {
     | {
         /** Si se recibe, el formulario edita esa invitación. */
         invitationId?: string;
+        /** Si se recibe, el formulario crea una invitación nueva con sus datos. */
+        duplicateFromId?: string;
       }
     | undefined;
 
@@ -43,6 +45,8 @@ export type AssignmentsStackParamList = {
     | {
         /** Si se recibe, el formulario edita esa asignación. */
         assignmentId?: string;
+        /** Si se recibe, el formulario crea una asignación nueva con sus datos. */
+        duplicateFromId?: string;
       }
     | undefined;
 
