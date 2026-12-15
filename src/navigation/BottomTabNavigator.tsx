@@ -123,18 +123,18 @@ export function BottomTabNavigator(): React.JSX.Element {
       />
 
       <Tab.Screen
-        name="DiscoursesStack"
-        component={DiscoursesStackNavigator}
-        options={{
-          title: 'Discursos',
-        }}
-      />
-
-      <Tab.Screen
         name="AssignmentsStack"
         component={AssignmentsStackNavigator}
         options={{
           title: 'Asignaciones',
+        }}
+      />
+
+      <Tab.Screen
+        name="DiscoursesStack"
+        component={DiscoursesStackNavigator}
+        options={{
+          title: 'Discursos',
         }}
       />
 

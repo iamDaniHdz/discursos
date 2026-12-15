@@ -25,6 +25,7 @@ import {
 } from '../../invitations/components/FilterSelect';
 import {formatInvitationDate} from '../../invitations/components/InvitationCard';
 import {useAssignments} from '../context/AssignmentsContext';
+import {formatWeekTitle, getWeekKey} from '../utils/week.utils';
 import {useFeedback} from '../../../shared/feedback/FeedbackContext';
 import {parseIntervention} from '../constants/assignment.constants';
 
@@ -45,16 +46,6 @@ const MONTH_KEYS = MONTH_NAMES.map((_, index) =>
 
 function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
-}
-
-/*
- * Las semanas van de lunes a domingo. Cada semana pertenece al mes
- * (y al año) en que cae su lunes, así una semana nunca aparece en
- * dos meses distintos. La "clave" de una semana es la fecha de su
- * lunes en formato YYYY-MM-DD.
- */
-function getWeekKey(date: string | Date): string {
-  return moment(date).startOf('isoWeek').format('YYYY-MM-DD');
 }
 
 /** Lunes de cada semana que pertenece al mes indicado. */
@@ -104,18 +95,6 @@ function formatWeekShort(weekKey: string): string {
   return `${start.format('D')} de ${shortMonth(start)} de ${start.format(
     'YYYY',
   )}-${endText}`;
-}
-
-/** "Semana del 14 al 20 de diciembre" o "Semana del 29 de diciembre al 4 de enero". */
-function formatWeekTitle(weekKey: string): string {
-  const start = moment(weekKey).locale('es');
-  const end = start.clone().add(6, 'days');
-
-  return start.month() === end.month()
-    ? `Semana del ${start.format('D')} al ${end.format('D [de] MMMM')}`
-    : `Semana del ${start.format('D [de] MMMM')} al ${end.format(
-        'D [de] MMMM',
-      )}`;
 }
 
 function getTodayKey(): string {

@@ -1,4 +1,8 @@
-import type {NavigatorScreenParams} from '@react-navigation/native';
+import type {
+  CompositeScreenProps,
+  NavigatorScreenParams,
+} from '@react-navigation/native';
+import type {BottomTabScreenProps} from '@react-navigation/bottom-tabs';
 import type {NativeStackScreenProps} from '@react-navigation/native-stack';
 
 
@@ -58,8 +62,11 @@ declare global {
 
 // Home
 
-export type HomeScreenProps =
-  NativeStackScreenProps<HomeStackParamList, 'Home'>;
+// El Inicio navega a pantallas de otras pestañas, por eso combina ambos tipos.
+export type HomeScreenProps = CompositeScreenProps<
+  NativeStackScreenProps<HomeStackParamList, 'Home'>,
+  BottomTabScreenProps<BottomTabParamList>
+>;
 
 // Discursos
 
