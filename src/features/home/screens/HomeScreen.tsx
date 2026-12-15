@@ -12,7 +12,6 @@ import moment from 'moment';
 import 'moment/locale/es';
 
 import {useInvitations} from '../../invitations/context/InvitationsContext';
-import {formatInvitationTime} from '../../invitations/components/InvitationCard';
 import {useAssignments} from '../../assignments/context/AssignmentsContext';
 import {
   formatWeekTitle,
@@ -34,6 +33,12 @@ const MUTED = '#5F6170';
 
 /** Cuántos discursos próximos se muestran en el Inicio. */
 const UPCOMING_LIMIT = 3;
+
+/** Letra corta de cada sala: A = Principal, B = Auxiliar. */
+const ROOM_LETTER: Record<AssignmentRoom, string> = {
+  Principal: 'A',
+  Auxiliar: 'B',
+};
 
 const ROOM_ORDER: Record<AssignmentRoom, number> = {
   Principal: 0,
@@ -194,11 +199,10 @@ function UpcomingDiscourseRow({
           {invitation.topic}
         </Text>
         <Text variant="bodySmall" numberOfLines={1} style={styles.rowSubtitle}>
-          {invitation.speakerName} · {invitation.hostCongregation}
+          {invitation.speakerName}
         </Text>
-        <Text variant="bodySmall" style={styles.rowSubtitle}>
-          {capitalize(date.format('dddd'))},{' '}
-          {formatInvitationTime(invitation.speechTime)}
+        <Text variant="bodySmall" numberOfLines={1} style={styles.rowSubtitle}>
+          {invitation.speakerCongregation}
         </Text>
       </View>
 
@@ -229,10 +233,12 @@ function WeekAssignmentRow({
           key={assignment.id}
           onPress={() => onOpen(assignment)}
           accessibilityRole="button"
-          accessibilityLabel={`Ver asignación de ${assignment.name}`}
+          accessibilityLabel={`Ver asignación de ${assignment.name}, sala ${assignment.room.toLowerCase()}`}
           style={({pressed}) => [styles.weekPerson, pressed && styles.pressed]}>
           <View style={styles.roomTag}>
-            <Text style={styles.roomTagText}>{assignment.room}</Text>
+            <Text style={styles.roomTagText}>
+              {ROOM_LETTER[assignment.room]}
+            </Text>
           </View>
 
           <Text
@@ -240,7 +246,7 @@ function WeekAssignmentRow({
             numberOfLines={1}
             style={styles.weekPersonText}>
             {assignment.helper
-              ? `${assignment.name} y ${assignment.helper}`
+              ? `${assignment.name} - ${assignment.helper}`
               : assignment.name}
           </Text>
 
@@ -286,38 +292,21 @@ export function HomeScreen({navigation}: HomeScreenProps): React.JSX.Element {
     [assignments, currentWeekKey],
   );
 
-  /*
-   * Para abrir una pantalla de otra pestaña: `initial: false` deja
-   * el listado de esa pestaña debajo, así "atrás" regresa a él.
-   */
+  // Se abren dentro de la pestaña Inicio, así "atrás" regresa aquí.
   const goToNewInvitation = (): void => {
-    navigation.navigate('DiscoursesStack', {
-      screen: 'InvitationForm',
-      initial: false,
-    });
+    navigation.navigate('InvitationForm');
   };
 
   const goToNewAssignment = (): void => {
-    navigation.navigate('AssignmentsStack', {
-      screen: 'AssignmentForm',
-      initial: false,
-    });
+    navigation.navigate('AssignmentForm');
   };
 
   const openInvitation = (invitation: SavedInvitation): void => {
-    navigation.navigate('DiscoursesStack', {
-      screen: 'InvitationPreview',
-      params: {invitationId: invitation.id},
-      initial: false,
-    });
+    navigation.navigate('InvitationPreview', {invitationId: invitation.id});
   };
 
   const openAssignment = (assignment: SavedAssignment): void => {
-    navigation.navigate('AssignmentsStack', {
-      screen: 'AssignmentPreview',
-      params: {assignmentId: assignment.id},
-      initial: false,
-    });
+    navigation.navigate('AssignmentPreview', {assignmentId: assignment.id});
   };
 
   return (
@@ -564,10 +553,11 @@ const styles = StyleSheet.create({
   },
 
   roomTag: {
-    width: 72,
+    width: 24,
+    height: 24,
     alignItems: 'center',
-    paddingVertical: 3,
-    borderRadius: 10,
+    justifyContent: 'center',
+    borderRadius: 12,
     backgroundColor: '#DAE2FB',
   },
 

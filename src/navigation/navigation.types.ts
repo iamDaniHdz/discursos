@@ -6,8 +6,19 @@ import type {BottomTabScreenProps} from '@react-navigation/bottom-tabs';
 import type {NativeStackScreenProps} from '@react-navigation/native-stack';
 
 
+/*
+ * El Inicio incluye las pantallas de invitaciones y asignaciones
+ * (con los mismos nombres y parámetros que en sus pestañas) para que
+ * al abrirlas desde ahí, "atrás" regrese al Inicio.
+ */
 export type HomeStackParamList = {
   Home: undefined;
+
+  InvitationForm: DiscoursesStackParamList['InvitationForm'];
+  InvitationPreview: DiscoursesStackParamList['InvitationPreview'];
+
+  AssignmentForm: AssignmentsStackParamList['AssignmentForm'];
+  AssignmentPreview: AssignmentsStackParamList['AssignmentPreview'];
 };
 
 export type DiscoursesStackParamList = {
