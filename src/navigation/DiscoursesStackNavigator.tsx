@@ -46,7 +46,7 @@ export function DiscoursesStackNavigator(): React.JSX.Element {
         name="InvitationPreview"
         component={InvitationPreviewScreen}
         options={{
-          title: 'Vista previa',
+          title: 'Invitación',
           headerTitleAlign: 'center',
           headerStyle: {
             backgroundColor: '#F9F9FF',

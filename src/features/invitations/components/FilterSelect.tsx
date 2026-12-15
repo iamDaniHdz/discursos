@@ -1,0 +1,132 @@
+import React, {useState} from 'react';
+
+import {
+  Pressable,
+  StyleSheet,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
+
+import {Menu, Text, useTheme} from 'react-native-paper';
+
+import MaterialDesignIcons from '@react-native-vector-icons/material-design-icons';
+
+export interface FilterSelectOption<T> {
+  value: T;
+  label: string;
+  disabled?: boolean;
+}
+
+interface FilterSelectProps<T> {
+  label: string;
+  value: T;
+  options: FilterSelectOption<T>[];
+  onChange: (value: T) => void;
+  style?: StyleProp<ViewStyle>;
+}
+
+/**
+ * Selector desplegable basado en el Menu de react-native-paper.
+ * Muestra una etiqueta pequeña arriba y el valor elegido abajo.
+ */
+export function FilterSelect<T>({
+  label,
+  value,
+  options,
+  onChange,
+  style,
+}: FilterSelectProps<T>): React.JSX.Element {
+  const theme = useTheme();
+  const [visible, setVisible] = useState(false);
+
+  const selected = options.find(option => option.value === value);
+
+  const handleSelect = (option: FilterSelectOption<T>): void => {
+    setVisible(false);
+    onChange(option.value);
+  };
+
+  return (
+    <View style={style}>
+      <Menu
+        visible={visible}
+        onDismiss={() => setVisible(false)}
+        anchorPosition="bottom"
+        contentStyle={styles.menuContent}
+        anchor={
+          <Pressable
+            onPress={() => setVisible(true)}
+            accessibilityRole="button"
+            accessibilityLabel={`${label}: ${selected?.label ?? ''}`}
+            style={({pressed}) => [
+              styles.field,
+              {borderColor: visible ? theme.colors.primary : '#C9CCD6'},
+              pressed && styles.fieldPressed,
+            ]}>
+            <View style={styles.fieldText}>
+              <Text variant="labelSmall" style={styles.fieldLabel}>
+                {label}
+              </Text>
+              <Text variant="bodyLarge" numberOfLines={1}>
+                {selected?.label ?? ''}
+              </Text>
+            </View>
+
+            <MaterialDesignIcons
+              name={visible ? 'chevron-up' : 'chevron-down'}
+              size={22}
+              color={theme.colors.outline}
+            />
+          </Pressable>
+        }>
+        {options.map(option => (
+          <Menu.Item
+            key={String(option.value)}
+            title={option.label}
+            disabled={option.disabled}
+            titleStyle={
+              option.value === value
+                ? [styles.selectedOption, {color: theme.colors.primary}]
+                : undefined
+            }
+            onPress={() => handleSelect(option)}
+          />
+        ))}
+      </Menu>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  field: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 52,
+    paddingHorizontal: 14,
+    borderWidth: 1,
+    borderRadius: 12,
+    backgroundColor: '#FFFFFF',
+  },
+
+  fieldPressed: {
+    opacity: 0.7,
+  },
+
+  fieldText: {
+    flex: 1,
+  },
+
+  fieldLabel: {
+    color: '#7A7A9D',
+    fontWeight: '600',
+  },
+
+  selectedOption: {
+    fontWeight: '700',
+  },
+
+  menuContent: {
+    backgroundColor: '#FFFFFF',
+  },
+});
