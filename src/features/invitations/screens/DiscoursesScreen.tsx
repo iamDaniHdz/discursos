@@ -27,6 +27,7 @@ import moment from 'moment';
 import 'moment/locale/es';
 
 import {useInvitations} from '../context/InvitationsContext';
+import {useFeedback} from '../../../shared/feedback/FeedbackContext';
 import {
   FilterSelect,
   type FilterSelectOption,
@@ -329,7 +330,9 @@ export function DiscoursesScreen({
 }: DiscoursesScreenProps): React.JSX.Element {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const {invitations, isLoading, deleteInvitation} = useInvitations();
+  const {invitations, isLoading, deleteInvitation, restoreInvitation} =
+    useInvitations();
+  const {showMessage} = useFeedback();
 
   const todayKey = getTodayKey();
 
@@ -421,9 +424,21 @@ export function DiscoursesScreen({
           text: 'Eliminar',
           style: 'destructive',
           onPress: () => {
-            deleteInvitation(invitation.id).catch(error =>
-              console.error('Error deleting invitation:', error),
-            );
+            deleteInvitation(invitation.id)
+              .then(() =>
+                showMessage('Invitación eliminada', {
+                  actionLabel: 'Deshacer',
+                  onAction: () => {
+                    restoreInvitation(invitation).catch(error =>
+                      console.error('Error restoring invitation:', error),
+                    );
+                  },
+                }),
+              )
+              .catch(error => {
+                console.error('Error deleting invitation:', error);
+                showMessage('No se pudo eliminar la invitación');
+              });
           },
         },
       ],

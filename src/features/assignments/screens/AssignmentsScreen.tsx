@@ -25,6 +25,7 @@ import {
 } from '../../invitations/components/FilterSelect';
 import {formatInvitationDate} from '../../invitations/components/InvitationCard';
 import {useAssignments} from '../context/AssignmentsContext';
+import {useFeedback} from '../../../shared/feedback/FeedbackContext';
 import {parseIntervention} from '../constants/assignment.constants';
 
 import type {
@@ -330,7 +331,9 @@ export function AssignmentsScreen({
 }: AssignmentsScreenProps): React.JSX.Element {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const {assignments, isLoading, deleteAssignment} = useAssignments();
+  const {assignments, isLoading, deleteAssignment, restoreAssignment} =
+    useAssignments();
+  const {showMessage} = useFeedback();
 
   const todayKey = getTodayKey();
   const currentWeekKey = getWeekKey(todayKey);
@@ -434,9 +437,21 @@ export function AssignmentsScreen({
           text: 'Eliminar',
           style: 'destructive',
           onPress: () => {
-            deleteAssignment(assignment.id).catch(error =>
-              console.error('Error deleting assignment:', error),
-            );
+            deleteAssignment(assignment.id)
+              .then(() =>
+                showMessage('Asignación eliminada', {
+                  actionLabel: 'Deshacer',
+                  onAction: () => {
+                    restoreAssignment(assignment).catch(error =>
+                      console.error('Error restoring assignment:', error),
+                    );
+                  },
+                }),
+              )
+              .catch(error => {
+                console.error('Error deleting assignment:', error);
+                showMessage('No se pudo eliminar la asignación');
+              });
           },
         },
       ],

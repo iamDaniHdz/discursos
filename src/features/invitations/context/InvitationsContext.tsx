@@ -29,6 +29,8 @@ interface InvitationsContextValue {
     draft: InvitationDraft,
   ) => Promise<SavedInvitation | undefined>;
   deleteInvitation: (id: string) => Promise<void>;
+  /** Vuelve a agregar un elemento eliminado (para "Deshacer"). */
+  restoreInvitation: (item: SavedInvitation) => Promise<void>;
 }
 
 const InvitationsContext = createContext<InvitationsContextValue | null>(
@@ -132,6 +134,17 @@ export function InvitationsProvider({
     [commit],
   );
 
+  const restoreInvitation = useCallback(
+    async (item: SavedInvitation): Promise<void> => {
+      if (invitationsRef.current.some(existing => existing.id === item.id)) {
+        return;
+      }
+
+      await commit([item, ...invitationsRef.current]);
+    },
+    [commit],
+  );
+
   const value = useMemo(
     () => ({
       invitations,
@@ -140,6 +153,7 @@ export function InvitationsProvider({
       createInvitation,
       updateInvitation,
       deleteInvitation,
+      restoreInvitation,
     }),
     [
       invitations,
@@ -148,6 +162,7 @@ export function InvitationsProvider({
       createInvitation,
       updateInvitation,
       deleteInvitation,
+      restoreInvitation,
     ],
   );
 

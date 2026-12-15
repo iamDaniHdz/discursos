@@ -13,6 +13,7 @@ import {InvitationTextInput} from '../../invitations/components/InvitationTextIn
 import {formatDisplayDate} from '../../invitations/utils/date.utils';
 
 import {useAssignments} from '../context/AssignmentsContext';
+import {useFeedback} from '../../../shared/feedback/FeedbackContext';
 import {
   ASSIGNMENT_ROOMS,
   composeIntervention,
@@ -53,6 +54,8 @@ export function AssignmentFormScreen({
 
   const {getAssignment, createAssignment, updateAssignment} =
     useAssignments();
+
+  const {showMessage} = useFeedback();
 
   const editingId = route.params?.assignmentId;
 
@@ -164,6 +167,8 @@ export function AssignmentFormScreen({
       if (editingId) {
         await updateAssignment(editingId, assignment);
 
+        showMessage('Cambios guardados');
+
         // Regresa a la pantalla desde donde se abrió la edición.
         navigation.goBack();
 
@@ -171,6 +176,8 @@ export function AssignmentFormScreen({
       }
 
       const saved = await createAssignment(assignment);
+
+      showMessage('Asignación guardada');
 
       // Reemplaza el formulario para que "atrás" lleve al listado.
       navigation.replace('AssignmentPreview', {assignmentId: saved.id});

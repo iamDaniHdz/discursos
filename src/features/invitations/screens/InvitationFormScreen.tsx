@@ -23,6 +23,7 @@ import {InvitationTimeField} from '../components/InvitationTimeField';
 
 import type {InvitationDraft} from '../models/invitation.types';
 import {useInvitations} from '../context/InvitationsContext';
+import {useFeedback} from '../../../shared/feedback/FeedbackContext';
 import type {Group} from '../models/group.types';
 import type {Speaker} from '../models/speaker.types';
 
@@ -79,6 +80,8 @@ export function InvitationFormScreen({
     createInvitation,
     updateInvitation,
   } = useInvitations();
+
+  const {showMessage} = useFeedback();
 
   const editingId = route.params?.invitationId;
 
@@ -500,6 +503,8 @@ export function InvitationFormScreen({
           invitation,
         );
 
+        showMessage('Cambios guardados');
+
         // Regresa a la pantalla desde donde se abrió la edición.
         navigation.goBack();
 
@@ -508,6 +513,8 @@ export function InvitationFormScreen({
 
       const saved =
         await createInvitation(invitation);
+
+      showMessage('Invitación guardada');
 
       // Reemplaza el formulario para que "atrás" lleve al listado.
       navigation.replace(
