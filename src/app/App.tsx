@@ -9,6 +9,7 @@ import {AppNavigator} from '../navigation/AppNavigator';
 import {InvitationsProvider} from '../features/invitations/context/InvitationsContext';
 import {AssignmentsProvider} from '../features/assignments/context/AssignmentsContext';
 import {FeedbackProvider} from '../shared/feedback/FeedbackContext';
+import {IncomingBackupHandler} from '../features/backup/components/IncomingBackupHandler';
 import {appTheme} from '../theme';
 
 export function App(): React.JSX.Element {
@@ -24,6 +25,7 @@ export function App(): React.JSX.Element {
           <AssignmentsProvider>
             <FeedbackProvider>
               <AppNavigator />
+              <IncomingBackupHandler />
             </FeedbackProvider>
           </AssignmentsProvider>
         </InvitationsProvider>

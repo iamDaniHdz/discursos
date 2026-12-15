@@ -31,6 +31,17 @@ interface InvitationsContextValue {
   deleteInvitation: (id: string) => Promise<void>;
   /** Vuelve a agregar un elemento eliminado (para "Deshacer"). */
   restoreInvitation: (item: SavedInvitation) => Promise<void>;
+  /**
+   * Combina registros importados de un respaldo: agrega los que no
+   * existen y actualiza los existentes solo si el importado es más
+   * reciente. Nunca borra nada.
+   */
+  mergeInvitations: (items: SavedInvitation[]) => Promise<MergeResult>;
+}
+
+export interface MergeResult {
+  added: number;
+  updated: number;
 }
 
 const InvitationsContext = createContext<InvitationsContextValue | null>(
@@ -145,6 +156,33 @@ export function InvitationsProvider({
     [commit],
   );
 
+  const mergeInvitations = useCallback(
+    async (items: SavedInvitation[]): Promise<MergeResult> => {
+      const byId = new Map(invitationsRef.current.map(item => [item.id, item]));
+      let added = 0;
+      let updated = 0;
+
+      items.forEach(item => {
+        const existing = byId.get(item.id);
+
+        if (!existing) {
+          byId.set(item.id, item);
+          added += 1;
+        } else if (item.updatedAt > existing.updatedAt) {
+          byId.set(item.id, item);
+          updated += 1;
+        }
+      });
+
+      if (added > 0 || updated > 0) {
+        await commit(Array.from(byId.values()));
+      }
+
+      return {added, updated};
+    },
+    [commit],
+  );
+
   const value = useMemo(
     () => ({
       invitations,
@@ -154,6 +192,7 @@ export function InvitationsProvider({
       updateInvitation,
       deleteInvitation,
       restoreInvitation,
+      mergeInvitations,
     }),
     [
       invitations,
@@ -163,6 +202,7 @@ export function InvitationsProvider({
       updateInvitation,
       deleteInvitation,
       restoreInvitation,
+      mergeInvitations,
     ],
   );
 
