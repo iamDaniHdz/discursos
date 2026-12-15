@@ -22,7 +22,7 @@ export function InvitationPreviewScreen({
   const {getInvitation} = useInvitations();
   const invitation = getInvitation(invitationId);
 
-  const viewShotRef = useRef<ViewShot>(null);
+  const viewShotRef = useRef<React.ComponentRef<typeof ViewShot>>(null);
   const [actionsOpen, setActionsOpen] = useState(false);
 
   const handleShare = useCallback(async (): Promise<void> => {

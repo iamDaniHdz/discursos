@@ -21,6 +21,21 @@ export type DiscoursesStackParamList = {
   };
 };
 
+export type AssignmentsStackParamList = {
+  Assignments: undefined;
+
+  AssignmentForm:
+    | {
+        /** Si se recibe, el formulario edita esa asignación. */
+        assignmentId?: string;
+      }
+    | undefined;
+
+  AssignmentPreview: {
+    assignmentId: string;
+  };
+};
+
 export type SettingsStackParamList = {
   Home: undefined;
 };
@@ -29,6 +44,8 @@ export type BottomTabParamList = {
   HomeStack: NavigatorScreenParams<HomeStackParamList>;
 
   DiscoursesStack: NavigatorScreenParams<DiscoursesStackParamList>;
+
+  AssignmentsStack: NavigatorScreenParams<AssignmentsStackParamList>;
 
   SettingsStack: NavigatorScreenParams<SettingsStackParamList>;
 };
@@ -62,4 +79,24 @@ export type InvitationPreviewScreenProps =
   NativeStackScreenProps<
     DiscoursesStackParamList,
     'InvitationPreview'
+  >;
+
+// Asignaciones
+
+export type AssignmentsScreenProps =
+  NativeStackScreenProps<
+    AssignmentsStackParamList,
+    'Assignments'
+  >;
+
+export type AssignmentFormScreenProps =
+  NativeStackScreenProps<
+    AssignmentsStackParamList,
+    'AssignmentForm'
+  >;
+
+export type AssignmentPreviewScreenProps =
+  NativeStackScreenProps<
+    AssignmentsStackParamList,
+    'AssignmentPreview'
   >;
