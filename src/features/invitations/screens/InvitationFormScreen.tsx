@@ -933,7 +933,7 @@ export function InvitationFormScreen({
                 icon={
                   editingId
                     ? 'content-save-outline'
-                    : 'eye-outline'
+                    : 'file-document-check-outline'
                 }
                 style={styles.actionButton}
                 contentStyle={
@@ -944,7 +944,7 @@ export function InvitationFormScreen({
                 onPress={handleSubmit}>
                 {editingId
                   ? 'Guardar'
-                  : 'Vista previa'}
+                  : 'Generar'}
               </Button>
             </View>
           </>

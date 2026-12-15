@@ -1,8 +1,8 @@
-import React, {useRef} from 'react';
+import React, {useCallback, useRef, useState} from 'react';
 import ViewShot from 'react-native-view-shot';
 import {ScrollView, StyleSheet, View} from 'react-native';
 
-import {Button, Text} from 'react-native-paper';
+import {FAB, Text} from 'react-native-paper';
 
 import Share from 'react-native-share';
 
@@ -10,6 +10,9 @@ import {InvitationCard} from '../components/InvitationCard';
 import {useInvitations} from '../context/InvitationsContext';
 
 import type {InvitationPreviewScreenProps} from '../../../navigation/navigation.types';
+
+const PRIMARY_COLOR = '#345995';
+const ACTION_BACKGROUND = '#EDF1FD';
 
 export function InvitationPreviewScreen({
   navigation,
@@ -20,8 +23,9 @@ export function InvitationPreviewScreen({
   const invitation = getInvitation(invitationId);
 
   const viewShotRef = useRef<ViewShot>(null);
+  const [actionsOpen, setActionsOpen] = useState(false);
 
-  const handleShare = async (): Promise<void> => {
+  const handleShare = useCallback(async (): Promise<void> => {
     if (!invitation) {
       return;
     }
@@ -45,11 +49,11 @@ export function InvitationPreviewScreen({
     } catch (error) {
       console.error('Error sharing image:', error);
     }
-  };
+  }, [invitation]);
 
-  const handleEdit = (): void => {
+  const handleEdit = useCallback((): void => {
     navigation.navigate('InvitationForm', {invitationId});
-  };
+  }, [navigation, invitationId]);
 
   if (!invitation) {
     return (
@@ -74,25 +78,35 @@ export function InvitationPreviewScreen({
         </ViewShot>
       </ScrollView>
 
-      <View style={styles.footer}>
-        <Button
-          mode="outlined"
-          icon="pencil-outline"
-          style={[styles.footerButton, styles.outlinedButton]}
-          contentStyle={styles.footerButtonContent}
-          onPress={handleEdit}>
-          Editar
-        </Button>
-
-        <Button
-          mode="contained"
-          icon="share-variant-outline"
-          style={styles.footerButton}
-          contentStyle={styles.footerButtonContent}
-          onPress={handleShare}>
-          Compartir
-        </Button>
-      </View>
+      {/* Botón flotante que despliega Editar y Compartir. */}
+      <FAB.Group
+        open={actionsOpen}
+        visible
+        icon={actionsOpen ? 'close' : 'dots-vertical'}
+        color="#FFFFFF"
+        fabStyle={styles.fab}
+        backdropColor="rgba(249, 249, 255, 0.85)"
+        onStateChange={({open}) => setActionsOpen(open)}
+        accessibilityLabel="Opciones de la invitación"
+        actions={[
+          {
+            icon: 'pencil-outline',
+            label: 'Editar',
+            color: PRIMARY_COLOR,
+            style: styles.action,
+            onPress: handleEdit,
+            accessibilityLabel: 'Editar invitación',
+          },
+          {
+            icon: 'share-variant',
+            label: 'Compartir',
+            color: PRIMARY_COLOR,
+            style: styles.action,
+            onPress: handleShare,
+            accessibilityLabel: 'Compartir invitación',
+          },
+        ]}
+      />
     </View>
   );
 }
@@ -102,7 +116,8 @@ const CONTENT_MARGIN = 28;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F5F7FC',
+    // Mismo fondo que la imagen capturada para que no se note el borde.
+    backgroundColor: '#F9F9FF',
   },
 
   notFound: {
@@ -112,6 +127,8 @@ const styles = StyleSheet.create({
 
   content: {
     padding: 0,
+    // Espacio para que el botón flotante no tape el final de la tarjeta.
+    paddingBottom: 88,
   },
 
   capture: {
@@ -119,25 +136,11 @@ const styles = StyleSheet.create({
     padding: CONTENT_MARGIN,
   },
 
-  footer: {
-    flexDirection: 'row',
-    gap: 12,
-    // Mismo margen lateral que la tarjeta para que queden alineados.
-    paddingHorizontal: CONTENT_MARGIN,
-    paddingTop: 8,
-    paddingBottom: 16,
+  fab: {
+    backgroundColor: PRIMARY_COLOR,
   },
 
-  footerButton: {
-    flex: 1,
-    borderRadius: 12,
-  },
-
-  outlinedButton: {
-    borderColor: '#345995',
-  },
-
-  footerButtonContent: {
-    minHeight: 48,
+  action: {
+    backgroundColor: ACTION_BACKGROUND,
   },
 });

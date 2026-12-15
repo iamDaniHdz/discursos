@@ -4,10 +4,17 @@ import {Alert, SectionList, StyleSheet, View} from 'react-native';
 
 import {
   ActivityIndicator,
+  Badge,
+  Button,
   Card,
+  Chip,
+  Dialog,
   FAB,
   IconButton,
   Menu,
+  Portal,
+  Searchbar,
+  SegmentedButtons,
   Text,
   useTheme,
 } from 'react-native-paper';
@@ -16,7 +23,14 @@ import {useSafeAreaInsets} from 'react-native-safe-area-context';
 
 import MaterialDesignIcons from '@react-native-vector-icons/material-design-icons';
 
+import moment from 'moment';
+import 'moment/locale/es';
+
 import {useInvitations} from '../context/InvitationsContext';
+import {
+  FilterSelect,
+  type FilterSelectOption,
+} from '../components/FilterSelect';
 import {
   formatInvitationDate,
   formatInvitationTime,
@@ -24,6 +38,101 @@ import {
 
 import type {SavedInvitation} from '../models/invitation.types';
 import type {DiscoursesScreenProps} from '../../../navigation/navigation.types';
+
+type TimeFilter = 'upcoming' | 'past' | 'all';
+
+/** Minúsculas y sin acentos, para que "jesus" encuentre "Jesús". */
+function normalizeText(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
+/*
+ * Busca por nombre del orador y título del discurso (en cualquier
+ * parte del texto) y por número de bosquejo (desde el inicio, para
+ * que "12" encuentre el 12 y el 120, pero no el 112).
+ */
+function matchesSearch(invitation: SavedInvitation, query: string): boolean {
+  const normalizedQuery = normalizeText(query);
+
+  if (!normalizedQuery) {
+    return true;
+  }
+
+  return (
+    normalizeText(invitation.speakerName).includes(normalizedQuery) ||
+    normalizeText(invitation.topic).includes(normalizedQuery) ||
+    invitation.speechNumber.trim().startsWith(normalizedQuery)
+  );
+}
+
+const TIME_FILTER_BUTTONS = [
+  {value: 'upcoming', label: 'Próximos'},
+  {value: 'past', label: 'Pasados'},
+  {value: 'all', label: 'Todo'},
+];
+
+/** Colores del filtro de tiempo, iguales a los del formulario. */
+const SEGMENTED_THEME = {
+  colors: {
+    outline: '#D6DDEF',
+    secondaryContainer: '#DCE8FF',
+    onSecondaryContainer: '#1D4ED8',
+  },
+};
+
+function matchesTimeFilter(
+  invitation: SavedInvitation,
+  filter: TimeFilter,
+  todayKey: string,
+): boolean {
+  if (filter === 'upcoming') {
+    return invitation.speechDate >= todayKey;
+  }
+
+  if (filter === 'past') {
+    return invitation.speechDate < todayKey;
+  }
+
+  return true;
+}
+
+/** `null` significa "Todos". */
+type YearFilter = string | null;
+/** Mes en formato "01"–"12"; `null` significa "Todos". */
+type MonthFilter = string | null;
+
+function getYear(invitation: SavedInvitation): string {
+  return invitation.speechDate.slice(0, 4);
+}
+
+function getMonth(invitation: SavedInvitation): string {
+  return invitation.speechDate.slice(5, 7);
+}
+
+function matchesFilters(
+  invitation: SavedInvitation,
+  year: YearFilter,
+  month: MonthFilter,
+): boolean {
+  return (
+    (year === null || getYear(invitation) === year) &&
+    (month === null || getMonth(invitation) === month)
+  );
+}
+
+const MONTH_NAMES = moment.localeData('es').months();
+
+const MONTH_KEYS = MONTH_NAMES.map((_, index) =>
+  String(index + 1).padStart(2, '0'),
+);
+
+function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
 
 interface InvitationSection {
   title: string;
@@ -44,29 +153,61 @@ function compareBySchedule(a: SavedInvitation, b: SavedInvitation): number {
   );
 }
 
-function buildSections(invitations: SavedInvitation[]): InvitationSection[] {
-  const todayKey = getTodayKey();
+/*
+ * Agrupa las invitaciones por mes. Primero va el mes actual y los
+ * siguientes (del más cercano al más lejano); después los meses
+ * anteriores (del más reciente al más antiguo).
+ */
+function buildSections(
+  invitations: SavedInvitation[],
+  onlyPast = false,
+): InvitationSection[] {
+  // En "Pasados" todo va del más reciente al más antiguo, incluido el mes actual.
+  const currentMonthKey = onlyPast ? '9999-99' : getTodayKey().slice(0, 7);
+  const groups = new Map<string, SavedInvitation[]>();
 
-  const upcoming = invitations
-    .filter(invitation => invitation.speechDate >= todayKey)
-    .sort(compareBySchedule);
+  invitations.forEach(invitation => {
+    const key = invitation.speechDate.slice(0, 7);
+    const group = groups.get(key);
 
-  const past = invitations
-    .filter(invitation => invitation.speechDate < todayKey)
-    .sort((a, b) => compareBySchedule(b, a));
+    if (group) {
+      group.push(invitation);
+    } else {
+      groups.set(key, [invitation]);
+    }
+  });
 
-  const sections: InvitationSection[] = [];
+  const keys = Array.from(groups.keys());
 
-  if (upcoming.length > 0) {
-    sections.push({title: 'Próximos', data: upcoming});
-  }
+  const upcomingKeys = keys
+    .filter(key => key >= currentMonthKey)
+    .sort((a, b) => a.localeCompare(b));
 
-  if (past.length > 0) {
-    sections.push({title: 'Anteriores', data: past});
-  }
+  const pastKeys = keys
+    .filter(key => key < currentMonthKey)
+    .sort((a, b) => b.localeCompare(a));
 
-  return sections;
+  const toSection = (key: string, isPast: boolean): InvitationSection => {
+    const data = groups.get(key) ?? [];
+
+    return {
+      title: capitalize(
+        moment(`${key}-01`).locale('es').format('MMMM YYYY'),
+      ),
+      data: isPast
+        ? data.sort((a, b) => compareBySchedule(b, a))
+        : data.sort(compareBySchedule),
+    };
+  };
+
+  return [
+    ...upcomingKeys.map(key => toSection(key, false)),
+    ...pastKeys.map(key => toSection(key, true)),
+  ];
 }
+
+/** Colores del menú de cada tarjeta, en la gama azul de la app. */
+const MENU_ITEM_THEME = {colors: {onSurfaceVariant: '#345995'}};
 
 interface InvitationListItemProps {
   invitation: SavedInvitation;
@@ -107,6 +248,7 @@ function InvitationListItem({
           <Menu
             visible={menuVisible}
             onDismiss={() => setMenuVisible(false)}
+            contentStyle={styles.cardMenu}
             anchor={
               <IconButton
                 icon="dots-vertical"
@@ -119,16 +261,21 @@ function InvitationListItem({
             <Menu.Item
               leadingIcon="share-variant-outline"
               title="Ver y compartir"
+              theme={MENU_ITEM_THEME}
+              titleStyle={styles.cardMenuText}
               onPress={closeMenuAnd(onOpen)}
             />
             <Menu.Item
               leadingIcon="pencil-outline"
               title="Editar"
+              theme={MENU_ITEM_THEME}
+              titleStyle={styles.cardMenuText}
               onPress={closeMenuAnd(onEdit)}
             />
             <Menu.Item
               leadingIcon="delete-outline"
               title="Eliminar"
+              theme={{colors: {onSurfaceVariant: theme.colors.error}}}
               titleStyle={{color: theme.colors.error}}
               onPress={closeMenuAnd(onDelete)}
             />
@@ -184,8 +331,73 @@ export function DiscoursesScreen({
   const insets = useSafeAreaInsets();
   const {invitations, isLoading, deleteInvitation} = useInvitations();
 
-  const sections = useMemo(() => buildSections(invitations), [invitations]);
   const todayKey = getTodayKey();
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [filtersVisible, setFiltersVisible] = useState(false);
+  const [timeFilter, setTimeFilter] = useState<TimeFilter>('upcoming');
+  const [yearFilter, setYearFilter] = useState<YearFilter>(null);
+  const [monthFilter, setMonthFilter] = useState<MonthFilter>(null);
+
+  /*
+   * Primero se aplican la búsqueda y Próximos / Pasados / Todo;
+   * mes y año filtran sobre ese resultado.
+   */
+  const timeFiltered = useMemo(
+    () =>
+      invitations.filter(
+        invitation =>
+          matchesSearch(invitation, searchQuery) &&
+          matchesTimeFilter(invitation, timeFilter, todayKey),
+      ),
+    [invitations, searchQuery, timeFilter, todayKey],
+  );
+
+  // Años con invitaciones, del más reciente al más antiguo.
+  const years = useMemo(
+    () =>
+      Array.from(new Set(timeFiltered.map(getYear))).sort((a, b) =>
+        b.localeCompare(a),
+      ),
+    [timeFiltered],
+  );
+
+  /*
+   * Si se borran las invitaciones del año o mes elegido,
+   * el filtro vuelve a "Todos" para no dejar la lista vacía.
+   */
+  const activeYear =
+    yearFilter && years.includes(yearFilter) ? yearFilter : null;
+
+  const countFor = (month: MonthFilter): number =>
+    timeFiltered.filter(invitation =>
+      matchesFilters(invitation, activeYear, month),
+    ).length;
+
+  const activeMonth =
+    monthFilter && countFor(monthFilter) > 0 ? monthFilter : null;
+
+  const yearOptions: FilterSelectOption<YearFilter>[] = [
+    {value: null, label: 'Todos'},
+    ...years.map(year => ({value: year, label: year})),
+  ];
+
+  // Los meses sin invitaciones (en el año elegido) aparecen deshabilitados.
+  const monthOptions: FilterSelectOption<MonthFilter>[] = [
+    {value: null, label: 'Todos'},
+    ...MONTH_KEYS.map((key, index) => ({
+      value: key,
+      label: capitalize(MONTH_NAMES[index]),
+      disabled: countFor(key) === 0,
+    })),
+  ];
+
+  const sections = buildSections(
+    timeFiltered.filter(invitation =>
+      matchesFilters(invitation, activeYear, activeMonth),
+    ),
+    timeFilter === 'past',
+  );
 
   const handleCreate = (): void => {
     navigation.navigate('InvitationForm');
@@ -218,6 +430,31 @@ export function DiscoursesScreen({
     );
   };
 
+  const hasInvitations = invitations.length > 0;
+  const isSearching = searchQuery.trim().length > 0;
+  const activeDateFilters = (activeYear ? 1 : 0) + (activeMonth ? 1 : 0);
+
+  const clearDateFilters = (): void => {
+    setYearFilter(null);
+    setMonthFilter(null);
+  };
+
+  let emptyTitle = 'No hay discursos próximos';
+  let emptyDescription =
+    'Cambia el filtro a "Todo" para ver el resto de tus invitaciones.';
+
+  if (!hasInvitations) {
+    emptyTitle = 'No hay invitaciones creadas';
+    emptyDescription =
+      'Comienza creando tu primera invitación. Se guardará en tu dispositivo para que puedas verla, editarla o compartirla cuando quieras.';
+  } else if (isSearching) {
+    emptyTitle = 'Sin resultados';
+    emptyDescription =
+      'No hay discursos que coincidan con tu búsqueda en esta vista. Prueba con otro nombre, tema o número de bosquejo, o cambia el filtro a "Todo".';
+  } else if (timeFilter === 'past') {
+    emptyTitle = 'No hay discursos pasados';
+  }
+
   const renderEmptyState = (): React.JSX.Element => (
     <View style={styles.emptyState}>
       <MaterialDesignIcons
@@ -228,12 +465,11 @@ export function DiscoursesScreen({
       />
 
       <Text variant="headlineSmall" style={styles.emptyTitle}>
-        No hay invitaciones creadas
+        {emptyTitle}
       </Text>
 
       <Text variant="bodyMedium" style={styles.emptyDescription}>
-        Comienza creando tu primera invitación. Se guardará en tu dispositivo
-        para que puedas verla, editarla o compartirla cuando quieras.
+        {emptyDescription}
       </Text>
     </View>
   );
@@ -258,6 +494,108 @@ export function DiscoursesScreen({
           </Text>
         ) : null}
       </View>
+
+      {hasInvitations ? (
+        <>
+          <View style={styles.searchRow}>
+            <Searchbar
+              placeholder="Orador, tema o número"
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              style={styles.searchbar}
+              inputStyle={styles.searchInput}
+              iconColor={theme.colors.outline}
+              autoCorrect={false}
+            />
+
+            <View>
+              <IconButton
+                icon="tune-variant"
+                mode="outlined"
+                size={22}
+                iconColor="#345995"
+                style={styles.filtersButton}
+                onPress={() => setFiltersVisible(true)}
+                accessibilityLabel="Filtrar por mes y año"
+              />
+              {activeDateFilters > 0 ? (
+                <Badge size={18} style={styles.filtersBadge}>
+                  {activeDateFilters}
+                </Badge>
+              ) : null}
+            </View>
+          </View>
+
+          <SegmentedButtons
+            value={timeFilter}
+            onValueChange={value => setTimeFilter(value as TimeFilter)}
+            buttons={TIME_FILTER_BUTTONS}
+            theme={SEGMENTED_THEME}
+            style={styles.timeFilter}
+          />
+
+          {activeDateFilters > 0 ? (
+            <View style={styles.activeFilters}>
+              {activeMonth ? (
+                <Chip
+                  compact
+                  style={styles.activeFilterChip}
+                  onClose={() => setMonthFilter(null)}>
+                  {capitalize(MONTH_NAMES[Number(activeMonth) - 1])}
+                </Chip>
+              ) : null}
+              {activeYear ? (
+                <Chip
+                  compact
+                  style={styles.activeFilterChip}
+                  onClose={() => setYearFilter(null)}>
+                  {activeYear}
+                </Chip>
+              ) : null}
+            </View>
+          ) : null}
+        </>
+      ) : null}
+
+      <Portal>
+        <Dialog
+          visible={filtersVisible}
+          onDismiss={() => setFiltersVisible(false)}
+          style={styles.dialog}>
+          <Dialog.Title style={styles.dialogTitle}>Filtrar por fecha</Dialog.Title>
+
+          <Dialog.Content style={styles.dialogContent}>
+            <FilterSelect
+              label="Mes"
+              value={activeMonth}
+              options={monthOptions}
+              onChange={setMonthFilter}
+            />
+
+            <FilterSelect
+              label="Año"
+              value={activeYear}
+              options={yearOptions}
+              onChange={setYearFilter}
+            />
+          </Dialog.Content>
+
+          <Dialog.Actions>
+            <Button
+              textColor="#345995"
+              disabled={activeDateFilters === 0}
+              onPress={clearDateFilters}>
+              Limpiar
+            </Button>
+            <Button
+              mode="contained"
+              style={styles.dialogButton}
+              onPress={() => setFiltersVisible(false)}>
+              Listo
+            </Button>
+          </Dialog.Actions>
+        </Dialog>
+      </Portal>
 
       {isLoading ? (
         <ActivityIndicator style={styles.loader} />
@@ -320,6 +658,80 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
 
+  searchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingTop: 4,
+    paddingBottom: 8,
+  },
+
+  searchbar: {
+    flex: 1,
+    height: 48,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#C9CCD6',
+    backgroundColor: '#FFFFFF',
+    elevation: 0,
+  },
+
+  searchInput: {
+    minHeight: 0,
+  },
+
+  filtersButton: {
+    margin: 0,
+    width: 48,
+    height: 48,
+    borderRadius: 12,
+    borderColor: '#C9CCD6',
+    backgroundColor: '#FFFFFF',
+  },
+
+  filtersBadge: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    backgroundColor: '#345995',
+  },
+
+  timeFilter: {
+    marginHorizontal: 16,
+    marginBottom: 4,
+  },
+
+  activeFilters: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingTop: 8,
+  },
+
+  activeFilterChip: {
+    backgroundColor: '#DCE8FF',
+  },
+
+  dialog: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+  },
+
+  dialogTitle: {
+    fontWeight: '700',
+  },
+
+  dialogContent: {
+    gap: 12,
+  },
+
+  dialogButton: {
+    borderRadius: 12,
+    paddingHorizontal: 8,
+  },
+
   loader: {
     marginTop: 48,
   },
@@ -376,6 +788,15 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     fontSize: 12,
     letterSpacing: 0.5,
+  },
+
+  cardMenu: {
+    backgroundColor: '#EDF1FD',
+    borderRadius: 12,
+  },
+
+  cardMenuText: {
+    color: '#1A1B20',
   },
 
   menuButton: {
