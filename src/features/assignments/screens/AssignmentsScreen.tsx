@@ -1,6 +1,6 @@
 import React, {useMemo, useState} from 'react';
 
-import {Alert, Pressable, SectionList, StyleSheet, View} from 'react-native';
+import {Pressable, SectionList, StyleSheet, View} from 'react-native';
 
 import {
   ActivityIndicator,
@@ -27,6 +27,7 @@ import {formatInvitationDate} from '../../invitations/components/InvitationCard'
 import {useAssignments} from '../context/AssignmentsContext';
 import {formatWeekTitle, getWeekKey} from '../utils/week.utils';
 import {useFeedback} from '../../../shared/feedback/FeedbackContext';
+import {ConfirmDialog} from '../../../shared/components/ConfirmDialog';
 import {parseIntervention} from '../constants/assignment.constants';
 
 import type {
@@ -406,35 +407,36 @@ export function AssignmentsScreen({
     navigation.navigate('AssignmentForm', {assignmentId: assignment.id});
   };
 
+  // Elemento pendiente de confirmar en el diálogo de eliminar.
+  const [pendingDelete, setPendingDelete] = useState<SavedAssignment | null>(null);
+
   const handleDelete = (assignment: SavedAssignment): void => {
-    Alert.alert(
-      'Eliminar asignación',
-      `¿Eliminar la asignación de ${assignment.name} para el ${formatInvitationDate(assignment.date)}?`,
-      [
-        {text: 'Cancelar', style: 'cancel'},
-        {
-          text: 'Eliminar',
-          style: 'destructive',
-          onPress: () => {
-            deleteAssignment(assignment.id)
-              .then(() =>
-                showMessage('Asignación eliminada', {
-                  actionLabel: 'Deshacer',
-                  onAction: () => {
-                    restoreAssignment(assignment).catch(error =>
-                      console.error('Error restoring assignment:', error),
-                    );
-                  },
-                }),
-              )
-              .catch(error => {
-                console.error('Error deleting assignment:', error);
-                showMessage('No se pudo eliminar la asignación');
-              });
+    setPendingDelete(assignment);
+  };
+
+  const confirmDelete = (): void => {
+    const assignment = pendingDelete;
+    setPendingDelete(null);
+
+    if (!assignment) {
+      return;
+    }
+
+    deleteAssignment(assignment.id)
+      .then(() =>
+        showMessage('Asignación eliminada', {
+          actionLabel: 'Deshacer',
+          onAction: () => {
+            restoreAssignment(assignment).catch(error =>
+              console.error('Error restoring assignment:', error),
+            );
           },
-        },
-      ],
-    );
+        }),
+      )
+      .catch(error => {
+        console.error('Error deleting assignment:', error);
+        showMessage('No se pudo eliminar la asignación');
+      });
   };
 
   const hasAssignments = assignments.length > 0;
@@ -576,6 +578,30 @@ export function AssignmentsScreen({
         style={[styles.fab, {backgroundColor: theme.colors.primary}]}
         color={theme.colors.onPrimary}
         onPress={handleCreate}
+      />
+
+      <ConfirmDialog
+        visible={pendingDelete !== null}
+        destructive
+        icon="delete-alert-outline"
+        title="¿Eliminar asignación?"
+        message={
+          pendingDelete ? (
+            <>
+              Se eliminará la asignación de{' '}
+              <Text style={styles.dialogEmphasis}>
+                {pendingDelete.name}
+              </Text>{' '}
+              para el {formatInvitationDate(pendingDelete.date)}.
+              Podrás deshacerlo justo después.
+            </>
+          ) : (
+            ''
+          )
+        }
+        confirmLabel="Eliminar"
+        onConfirm={confirmDelete}
+        onDismiss={() => setPendingDelete(null)}
       />
     </View>
   );
@@ -775,6 +801,11 @@ const styles = StyleSheet.create({
     maxWidth: 300,
     lineHeight: 22,
     opacity: 0.7,
+  },
+
+  dialogEmphasis: {
+    fontWeight: '700',
+    color: '#1A1B20',
   },
 
   fab: {

@@ -1,6 +1,6 @@
 import React, {useMemo, useState} from 'react';
 
-import {Alert, SectionList, StyleSheet, View} from 'react-native';
+import {SectionList, StyleSheet, View} from 'react-native';
 
 import {
   ActivityIndicator,
@@ -28,6 +28,7 @@ import 'moment/locale/es';
 
 import {useInvitations} from '../context/InvitationsContext';
 import {useFeedback} from '../../../shared/feedback/FeedbackContext';
+import {ConfirmDialog} from '../../../shared/components/ConfirmDialog';
 import {
   FilterSelect,
   type FilterSelectOption,
@@ -241,6 +242,11 @@ function InvitationListItem({
       <Card.Content style={styles.cardContent}>
         <View style={styles.cardHeader}>
           <View style={styles.badge}>
+            <MaterialDesignIcons
+              name="book-open-variant"
+              size={16}
+              color="#1849DC"
+            />
             <Text style={styles.badgeText}>
               Bosquejo {invitation.speechNumber}
             </Text>
@@ -414,35 +420,36 @@ export function DiscoursesScreen({
     navigation.navigate('InvitationForm', {invitationId: invitation.id});
   };
 
+  // Elemento pendiente de confirmar en el diálogo de eliminar.
+  const [pendingDelete, setPendingDelete] = useState<SavedInvitation | null>(null);
+
   const handleDelete = (invitation: SavedInvitation): void => {
-    Alert.alert(
-      'Eliminar invitación',
-      `¿Eliminar la invitación de ${invitation.speakerName} para el ${formatInvitationDate(invitation.speechDate)}?`,
-      [
-        {text: 'Cancelar', style: 'cancel'},
-        {
-          text: 'Eliminar',
-          style: 'destructive',
-          onPress: () => {
-            deleteInvitation(invitation.id)
-              .then(() =>
-                showMessage('Invitación eliminada', {
-                  actionLabel: 'Deshacer',
-                  onAction: () => {
-                    restoreInvitation(invitation).catch(error =>
-                      console.error('Error restoring invitation:', error),
-                    );
-                  },
-                }),
-              )
-              .catch(error => {
-                console.error('Error deleting invitation:', error);
-                showMessage('No se pudo eliminar la invitación');
-              });
+    setPendingDelete(invitation);
+  };
+
+  const confirmDelete = (): void => {
+    const invitation = pendingDelete;
+    setPendingDelete(null);
+
+    if (!invitation) {
+      return;
+    }
+
+    deleteInvitation(invitation.id)
+      .then(() =>
+        showMessage('Invitación eliminada', {
+          actionLabel: 'Deshacer',
+          onAction: () => {
+            restoreInvitation(invitation).catch(error =>
+              console.error('Error restoring invitation:', error),
+            );
           },
-        },
-      ],
-    );
+        }),
+      )
+      .catch(error => {
+        console.error('Error deleting invitation:', error);
+        showMessage('No se pudo eliminar la invitación');
+      });
   };
 
   const hasInvitations = invitations.length > 0;
@@ -649,6 +656,30 @@ export function DiscoursesScreen({
         color={theme.colors.onPrimary}
         onPress={handleCreate}
       />
+
+      <ConfirmDialog
+        visible={pendingDelete !== null}
+        destructive
+        icon="delete-alert-outline"
+        title="¿Eliminar invitación?"
+        message={
+          pendingDelete ? (
+            <>
+              Se eliminará la invitación de{' '}
+              <Text style={styles.dialogEmphasis}>
+                {pendingDelete.speakerName}
+              </Text>{' '}
+              para el {formatInvitationDate(pendingDelete.speechDate)}.
+              Podrás deshacerlo justo después.
+            </>
+          ) : (
+            ''
+          )
+        }
+        confirmLabel="Eliminar"
+        onConfirm={confirmDelete}
+        onDismiss={() => setPendingDelete(null)}
+      />
     </View>
   );
 }
@@ -792,6 +823,9 @@ const styles = StyleSheet.create({
   },
 
   badge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     backgroundColor: '#DAE2FB',
     paddingVertical: 4,
     paddingHorizontal: 12,
@@ -857,6 +891,11 @@ const styles = StyleSheet.create({
     maxWidth: 300,
     lineHeight: 22,
     opacity: 0.7,
+  },
+
+  dialogEmphasis: {
+    fontWeight: '700',
+    color: '#1A1B20',
   },
 
   fab: {
