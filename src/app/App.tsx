@@ -6,6 +6,7 @@ import {PaperProvider} from 'react-native-paper';
 import {SafeAreaProvider} from 'react-native-safe-area-context';
 
 import {AppNavigator} from '../navigation/AppNavigator';
+import {InvitationsProvider} from '../features/invitations/context/InvitationsContext';
 import {appTheme} from '../theme';
 
 export function App(): React.JSX.Element {
@@ -17,7 +18,9 @@ export function App(): React.JSX.Element {
           backgroundColor={appTheme.colors.background}
         />
 
-        <AppNavigator />
+        <InvitationsProvider>
+          <AppNavigator />
+        </InvitationsProvider>
       </PaperProvider>
     </SafeAreaProvider>
   );

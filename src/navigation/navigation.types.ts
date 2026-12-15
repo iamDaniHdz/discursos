@@ -1,16 +1,6 @@
 import type {NavigatorScreenParams} from '@react-navigation/native';
 import type {NativeStackScreenProps} from '@react-navigation/native-stack';
 
-export interface InvitationDraft {
-  speechNumber: string;
-  topic: string;
-  speechDate: string;
-  speechTime: string;
-  hostCongregation: string;
-  speakerName: string;
-  speakerCongregation: string;
-  speakerContact: string;
-}
 
 export type HomeStackParamList = {
   Home: undefined;
@@ -19,10 +9,15 @@ export type HomeStackParamList = {
 export type DiscoursesStackParamList = {
   Discourses: undefined;
 
-  InvitationForm: undefined;
+  InvitationForm:
+    | {
+        /** Si se recibe, el formulario edita esa invitación. */
+        invitationId?: string;
+      }
+    | undefined;
 
   InvitationPreview: {
-    invitation: InvitationDraft;
+    invitationId: string;
   };
 };
 
