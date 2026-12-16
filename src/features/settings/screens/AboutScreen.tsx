@@ -131,7 +131,7 @@ export function AboutScreen(): React.JSX.Element {
         </View>
 
         <Text variant="titleLarge" style={styles.heroTitle}>
-          Discursos
+          Reuniones
         </Text>
 
         <Text variant="bodySmall" style={styles.heroCaption}>
@@ -164,7 +164,7 @@ export function AboutScreen(): React.JSX.Element {
       </SectionCard>
 
       <SectionCard title="APLICACIÓN">
-        <InfoRow label="Nombre" value="Discursos" />
+        <InfoRow label="Nombre" value="Reuniones" />
         <Divider style={styles.divider} />
         <InfoRow label="Versión" value={APP_VERSION} />
         <Divider style={styles.divider} />
@@ -191,7 +191,7 @@ export function AboutScreen(): React.JSX.Element {
       </SectionCard>
 
       <Text variant="bodySmall" style={styles.footerText}>
-        Discursos · Versión {APP_VERSION}
+        Reuniones · Versión {APP_VERSION}
       </Text>
     </ScrollView>
   );

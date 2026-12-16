@@ -38,7 +38,7 @@ export async function exportBackup(data: BackupData): Promise<boolean> {
     url: `data:application/json;base64,${utf8ToBase64(json)}`,
     type: 'application/json',
     filename: buildBackupFileName(),
-    title: 'Respaldo de Discursos',
+    title: 'Respaldo de Reuniones',
     failOnCancel: false,
     /*
      * El archivo temporal se guarda en la caché interna: es la única

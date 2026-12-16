@@ -2,6 +2,11 @@ import type {SavedInvitation} from '../../invitations/models/invitation.types';
 import type {SavedAssignment} from '../../assignments/models/assignment.types';
 
 /** Identifica los archivos de respaldo de esta app. */
+/*
+ * Identificador interno de los respaldos. Se conserva aunque la app ahora
+ * se llame "Reuniones", para que los respaldos anteriores se sigan
+ * pudiendo importar.
+ */
 const BACKUP_APP_ID = 'discursos';
 
 /** Sube si en el futuro cambia la forma del archivo. */
@@ -30,12 +35,12 @@ export function buildBackupJson(data: BackupData): string {
   return JSON.stringify(file, null, 2);
 }
 
-/** "respaldo-discursos-2026-12-15" (sin extensión). */
+/** "respaldo-reuniones-2026-12-15" (sin extensión). */
 export function buildBackupFileName(date = new Date()): string {
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
 
-  return `respaldo-discursos-${date.getFullYear()}-${month}-${day}`;
+  return `respaldo-reuniones-${date.getFullYear()}-${month}-${day}`;
 }
 
 export class InvalidBackupError extends Error {}
