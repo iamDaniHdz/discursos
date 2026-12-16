@@ -1,0 +1,4 @@
+<resources>
+    <!-- Fondo al abrir la app (modo oscuro). Igual al fondo de la app. -->
+    <color name="splash_background">#10141B</color>
+</resources>

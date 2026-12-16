@@ -5,10 +5,12 @@ import com.facebook.react.bridge.NativeModule
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.uimanager.ViewManager
 
-class BackupFilePackage : ReactPackage {
+/** Módulos nativos propios de la app. */
+class DiscursosPackage : ReactPackage {
   override fun createNativeModules(
       reactContext: ReactApplicationContext
-  ): List<NativeModule> = listOf(BackupFileModule(reactContext))
+  ): List<NativeModule> =
+      listOf(BackupFileModule(reactContext), ThemeModeModule(reactContext))
 
   override fun createViewManagers(
       reactContext: ReactApplicationContext

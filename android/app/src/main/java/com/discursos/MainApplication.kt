@@ -16,13 +16,15 @@ class MainApplication : Application(), ReactApplication {
         PackageList(this).packages.apply {
           // Packages that cannot be autolinked yet can be added manually here, for example:
           // add(MyReactNativePackage())
-          add(BackupFilePackage())
+          add(DiscursosPackage())
         },
     )
   }
 
   override fun onCreate() {
     super.onCreate()
+    // Modo claro u oscuro elegido en Ajustes, antes de abrir cualquier pantalla.
+    ThemeModeModule.applySavedMode(this)
     loadReactNative(this)
   }
 }
