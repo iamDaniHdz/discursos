@@ -1,6 +1,6 @@
 import React, {useCallback, useEffect, useState} from 'react';
 
-import {Pressable, StyleSheet, View} from 'react-native';
+import {Pressable, View} from 'react-native';
 
 import {ActivityIndicator, Card, Divider, Icon, Text} from 'react-native-paper';
 
@@ -16,9 +16,7 @@ import {
   pickBackupFile,
 } from '../services/backup.service';
 import {plural, useBackupImport} from '../hooks/useBackupImport';
-
-const PRIMARY = '#345995';
-const MUTED = '#5F6170';
+import {makeStyles, useAppTheme} from '../../../theme';
 
 interface ActionRowProps {
   icon: string;
@@ -37,6 +35,8 @@ function ActionRow({
   disabled,
   onPress,
 }: ActionRowProps): React.JSX.Element {
+  const {colors} = useAppTheme();
+  const styles = useStyles();
   return (
     <Pressable
       onPress={onPress}
@@ -45,7 +45,7 @@ function ActionRow({
       accessibilityState={{disabled, busy: loading}}
       style={({pressed}) => [styles.row, pressed && styles.pressed]}>
       <View style={styles.iconContainer}>
-        <Icon source={icon} size={22} color={PRIMARY} />
+        <Icon source={icon} size={22} color={colors.primary} />
       </View>
 
       <View style={styles.rowContent}>
@@ -58,9 +58,9 @@ function ActionRow({
       </View>
 
       {loading ? (
-        <ActivityIndicator size={20} color={PRIMARY} />
+        <ActivityIndicator size={20} color={colors.primary} />
       ) : (
-        <Icon source="chevron-right" size={22} color={MUTED} />
+        <Icon source="chevron-right" size={22} color={colors.onSurfaceVariant} />
       )}
     </Pressable>
   );
@@ -71,6 +71,8 @@ function ActionRow({
  * asignaciones, para no perderlas al cambiar de teléfono.
  */
 export function BackupSection(): React.JSX.Element {
+  const {colors} = useAppTheme();
+  const styles = useStyles();
   const {invitations} = useInvitations();
   const {assignments} = useAssignments();
   const {showMessage} = useFeedback();
@@ -159,7 +161,7 @@ export function BackupSection(): React.JSX.Element {
       </Card>
 
       <View style={styles.status}>
-        <Icon source="shield-check-outline" size={16} color={MUTED} />
+        <Icon source="shield-check-outline" size={16} color={colors.onSurfaceVariant} />
         <Text variant="bodySmall" style={styles.statusText}>
           {lastBackupText} Tienes{' '}
           {plural(invitations.length, 'invitación', 'invitaciones')} y{' '}
@@ -172,10 +174,10 @@ export function BackupSection(): React.JSX.Element {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(colors => ({
   card: {
     borderRadius: 16,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.surface,
   },
 
   row: {
@@ -194,7 +196,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#DCE8FF',
+    backgroundColor: colors.primarySoft,
   },
 
   rowContent: {
@@ -207,7 +209,7 @@ const styles = StyleSheet.create({
 
   rowDescription: {
     marginTop: 2,
-    color: MUTED,
+    color: colors.onSurfaceVariant,
     lineHeight: 18,
   },
 
@@ -225,7 +227,7 @@ const styles = StyleSheet.create({
 
   statusText: {
     flex: 1,
-    color: MUTED,
+    color: colors.onSurfaceVariant,
     lineHeight: 18,
   },
-});
+}));

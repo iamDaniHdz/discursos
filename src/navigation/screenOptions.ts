@@ -11,11 +11,9 @@ export const stackScreenOptions: NativeStackNavigationOptions = {
   animation: 'slide_from_right',
 };
 
+// El fondo del encabezado viene del tema de navegación (claro u oscuro).
 const detailHeader: NativeStackNavigationOptions = {
   headerTitleAlign: 'center',
-  headerStyle: {
-    backgroundColor: '#F9F9FF',
-  },
 };
 
 export function detailScreenOptions(

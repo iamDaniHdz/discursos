@@ -139,6 +139,8 @@ export function BottomTabNavigator(): React.JSX.Element {
           {
             height: TAB_BAR_BASE_HEIGHT + insets.bottom,
             paddingBottom: insets.bottom,
+            backgroundColor: colors.surface,
+            borderTopColor: colors.outlineVariant,
           },
         ],
         tabBarLabel: renderTabBarLabel,
@@ -182,9 +184,7 @@ export function BottomTabNavigator(): React.JSX.Element {
 
 const styles = StyleSheet.create({
   tabBar: {
-    backgroundColor: '#FFFFFF',
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: '#D6DDEF',
     elevation: 0,
     shadowOpacity: 0,
     paddingTop: 8,

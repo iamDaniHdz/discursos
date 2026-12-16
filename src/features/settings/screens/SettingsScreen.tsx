@@ -1,17 +1,19 @@
 import React from 'react';
 
-import {ScrollView, StyleSheet} from 'react-native';
+import {ScrollView} from 'react-native';
 
 import {Card, Divider, Text, useTheme} from 'react-native-paper';
 
 import {BackupSection} from '../../backup/components/BackupSection';
 import {SettingsLinkRow} from '../components/SettingsLinkRow';
+import {SettingsSwitchRow} from '../components/SettingsSwitchRow';
 import {useSettings} from '../context/SettingsContext';
 import {APP_VERSION, WEEK_DAYS} from '../constants/settings.constants';
 import {formatDisplayTime} from '../../invitations/utils/date.utils';
 
 import type {CongregationSettings, WeekDay} from '../models/settings.types';
 import type {SettingsScreenProps} from '../../../navigation/navigation.types';
+import {makeStyles} from '../../../theme';
 
 function formatMeeting(day: WeekDay | null, time: string): string | null {
   if (!day) {
@@ -38,8 +40,9 @@ function describeCongregation(congregation: CongregationSettings): string {
 export function SettingsScreen({
   navigation,
 }: SettingsScreenProps): React.JSX.Element {
+  const styles = useStyles();
   const theme = useTheme();
-  const {settings} = useSettings();
+  const {settings, setDarkMode} = useSettings();
   const {congregation} = settings;
 
   return (
@@ -86,6 +89,28 @@ export function SettingsScreen({
       <Text
         variant="titleMedium"
         style={[styles.sectionTitle, styles.sectionSpacing]}>
+        Apariencia
+      </Text>
+
+      <Card mode="contained" style={styles.card}>
+        <Card.Content>
+          <SettingsSwitchRow
+            icon="weather-night"
+            title="Modo oscuro"
+            description="Usa colores oscuros sin importar el modo del teléfono."
+            value={settings.appearance.darkMode}
+            onValueChange={value => {
+              setDarkMode(value).catch(error =>
+                console.error('Error saving dark mode:', error),
+              );
+            }}
+          />
+        </Card.Content>
+      </Card>
+
+      <Text
+        variant="titleMedium"
+        style={[styles.sectionTitle, styles.sectionSpacing]}>
         Respaldo
       </Text>
 
@@ -111,7 +136,7 @@ export function SettingsScreen({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(colors => ({
   screen: {
     flex: 1,
   },
@@ -146,10 +171,10 @@ const styles = StyleSheet.create({
 
   card: {
     borderRadius: 16,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.surface,
   },
 
   divider: {
     marginVertical: 16,
   },
-});
+}));

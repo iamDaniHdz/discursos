@@ -1,6 +1,6 @@
 import React, {useState} from 'react';
 
-import {Pressable, ScrollView, StyleSheet, View} from 'react-native';
+import {Pressable, ScrollView, View} from 'react-native';
 
 import DateTimePicker from '@react-native-community/datetimepicker';
 import MaterialDesignIcons from '@react-native-vector-icons/material-design-icons';
@@ -20,12 +20,11 @@ import {WEEK_DAYS} from '../constants/settings.constants';
 import type {Group} from '../../invitations/models/group.types';
 import type {CongregationSettings, WeekDay} from '../models/settings.types';
 import type {CongregationSettingsScreenProps} from '../../../navigation/navigation.types';
+import {makeStyles} from '../../../theme';
 
 const groups = groupsJson as Group[];
 
 type MeetingKind = 'weekend' | 'midweek';
-
-const MUTED = '#5F6170';
 
 function toWeekDay(value: number): WeekDay | null {
   return value >= 1 && value <= 7 ? (value as WeekDay) : null;
@@ -50,6 +49,7 @@ interface TimeSelectProps {
 
 /** Campo de hora con el mismo aspecto que los selectores de día. */
 function TimeSelect({value, onPress}: TimeSelectProps): React.JSX.Element {
+  const styles = useStyles();
   const theme = useTheme();
 
   return (
@@ -81,6 +81,7 @@ function TimeSelect({value, onPress}: TimeSelectProps): React.JSX.Element {
 export function CongregationSettingsScreen({
   navigation,
 }: CongregationSettingsScreenProps): React.JSX.Element {
+  const styles = useStyles();
   const theme = useTheme();
   const {settings, updateCongregation} = useSettings();
   const {showMessage} = useFeedback();
@@ -351,7 +352,7 @@ export function CongregationSettingsScreen({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(colors => ({
   screen: {
     flex: 1,
   },
@@ -373,12 +374,12 @@ const styles = StyleSheet.create({
     padding: 14,
     marginBottom: 20,
     borderRadius: 12,
-    backgroundColor: '#EDF1FD',
+    backgroundColor: colors.primarySofter,
   },
 
   hintText: {
     flex: 1,
-    color: MUTED,
+    color: colors.onSurfaceVariant,
     lineHeight: 18,
   },
 
@@ -390,16 +391,16 @@ const styles = StyleSheet.create({
     marginTop: 8,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#E5E9F7',
+    borderColor: colors.borderSubtle,
     overflow: 'hidden',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.surface,
   },
 
   suggestionItem: {
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: '#F2F4FA',
+    borderBottomColor: colors.divider,
   },
 
   suggestionItemLast: {
@@ -415,7 +416,7 @@ const styles = StyleSheet.create({
     marginTop: 3,
     fontSize: 13,
     lineHeight: 18,
-    color: '#7A7A9D',
+    color: colors.textLabel,
   },
 
   meetingRow: {
@@ -435,8 +436,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     borderWidth: 1,
     borderRadius: 12,
-    borderColor: '#C9CCD6',
-    backgroundColor: '#FFFFFF',
+    borderColor: colors.fieldBorder,
+    backgroundColor: colors.surface,
   },
 
   timeText: {
@@ -444,12 +445,12 @@ const styles = StyleSheet.create({
   },
 
   fieldLabel: {
-    color: '#7A7A9D',
+    color: colors.textLabel,
     fontWeight: '600',
   },
 
   placeholder: {
-    color: '#97A4AF',
+    color: colors.placeholder,
   },
 
   switchRow: {
@@ -458,7 +459,7 @@ const styles = StyleSheet.create({
     gap: 14,
     padding: 16,
     borderRadius: 16,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.surface,
   },
 
   switchIcon: {
@@ -467,7 +468,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#DCE8FF',
+    backgroundColor: colors.primarySoft,
   },
 
   switchContent: {
@@ -480,7 +481,7 @@ const styles = StyleSheet.create({
 
   switchDescription: {
     marginTop: 2,
-    color: MUTED,
+    color: colors.onSurfaceVariant,
     lineHeight: 18,
   },
 
@@ -491,4 +492,4 @@ const styles = StyleSheet.create({
   primaryButtonContent: {
     minHeight: 48,
   },
-});
+}));

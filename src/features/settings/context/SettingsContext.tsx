@@ -21,6 +21,7 @@ interface SettingsContextValue {
   isLoading: boolean;
   updateCongregation: (congregation: CongregationSettings) => Promise<void>;
   updateMessages: (messages: MessageSettings) => Promise<void>;
+  setDarkMode: (darkMode: boolean) => Promise<void>;
 }
 
 const SettingsContext = createContext<SettingsContextValue | null>(null);
@@ -74,9 +75,24 @@ export function SettingsProvider({
     [commit],
   );
 
+  const setDarkMode = useCallback(
+    (darkMode: boolean) =>
+      commit({
+        ...settingsRef.current,
+        appearance: {...settingsRef.current.appearance, darkMode},
+      }),
+    [commit],
+  );
+
   const value = useMemo(
-    () => ({settings, isLoading, updateCongregation, updateMessages}),
-    [settings, isLoading, updateCongregation, updateMessages],
+    () => ({
+      settings,
+      isLoading,
+      updateCongregation,
+      updateMessages,
+      setDarkMode,
+    }),
+    [settings, isLoading, updateCongregation, updateMessages, setDarkMode],
   );
 
   return (

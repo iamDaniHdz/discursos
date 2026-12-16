@@ -3,7 +3,6 @@ import React, {useState} from 'react';
 import {
   Pressable,
   ScrollView,
-  StyleSheet,
   View,
 } from 'react-native';
 
@@ -42,6 +41,7 @@ import {
   formatDisplayDate,
   formatDisplayTime,
 } from '../utils/date.utils';
+import {makeStyles, useAppTheme, useSegmentedButtonsTheme} from '../../../theme';
 
 interface Speech {
   title: string;
@@ -76,7 +76,10 @@ export function InvitationFormScreen({
   navigation,
   route,
 }: InvitationFormScreenProps): React.JSX.Element {
+  const styles = useStyles();
   const theme = useTheme();
+  const {colors} = useAppTheme();
+  const segmentedTheme = useSegmentedButtonsTheme();
 
   const {
     getInvitation,
@@ -633,13 +636,7 @@ export function InvitationFormScreen({
               icon: 'account-outline',
             },
           ]}
-          theme={{
-            colors: {
-              outline: '#D6DDEF',
-              secondaryContainer: '#DCE8FF', // fondo del seleccionado
-              onSecondaryContainer: '#1D4ED8', // texto e icono seleccionado
-              },
-            }}
+          theme={segmentedTheme}
           style={styles.segmentedButtons}
         />
 
@@ -650,8 +647,8 @@ export function InvitationFormScreen({
               {
                 backgroundColor:
                   activeSection === 'speech'
-                    ? theme.colors.primary
-                    : '#DCE8FF',
+                    ? colors.primary
+                    : colors.primarySoft,
               },
             ]}
           />
@@ -662,8 +659,8 @@ export function InvitationFormScreen({
               {
                 backgroundColor:
                   activeSection === 'speaker'
-                    ? theme.colors.primary
-                    : '#DCE8FF',
+                    ? colors.primary
+                    : colors.primarySoft,
               },
             ]}
           />
@@ -1013,7 +1010,7 @@ export function InvitationFormScreen({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(colors => ({
   screen: {
     flex: 1,
   },
@@ -1043,7 +1040,7 @@ const styles = StyleSheet.create({
   suggestions: {
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#E5E9F7',
+    borderColor: colors.borderSubtle,
     overflow: 'hidden',
   },
 
@@ -1051,7 +1048,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: '#F2F4FA',
+    borderBottomColor: colors.divider,
   },
 
   suggestionItemLast: {
@@ -1067,7 +1064,7 @@ const styles = StyleSheet.create({
     marginTop: 3,
     fontSize: 13,
     lineHeight: 18,
-    color: '#7A7A9D',
+    color: colors.textLabel,
   },
 
   errorContainer: {
@@ -1104,6 +1101,6 @@ const styles = StyleSheet.create({
   actionButton: {
     flex: 1,
     borderRadius: 12,
-    borderColor: "#345995"
+    borderColor: colors.primary
   },
-});
+}));

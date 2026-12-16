@@ -25,6 +25,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
     hasAuxiliaryRoom: true,
   },
   messages: DEFAULT_MESSAGES,
+  appearance: {
+    darkMode: false,
+  },
 };
 
 export const WEEK_DAYS: {value: WeekDay; label: string}[] = [

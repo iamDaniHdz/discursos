@@ -2,7 +2,6 @@ import React, {useState} from 'react';
 
 import {
   Pressable,
-  StyleSheet,
   View,
   type StyleProp,
   type ViewStyle,
@@ -11,6 +10,7 @@ import {
 import {Menu, Text, useTheme} from 'react-native-paper';
 
 import MaterialDesignIcons from '@react-native-vector-icons/material-design-icons';
+import {makeStyles, useAppTheme} from '../../../theme';
 
 export interface FilterSelectOption<T> {
   value: T;
@@ -40,6 +40,8 @@ export function FilterSelect<T>({
   style,
   placeholder = '',
 }: FilterSelectProps<T>): React.JSX.Element {
+  const {colors} = useAppTheme();
+  const styles = useStyles();
   const theme = useTheme();
   const [visible, setVisible] = useState(false);
 
@@ -64,7 +66,7 @@ export function FilterSelect<T>({
             accessibilityLabel={`${label}: ${selected?.label ?? ''}`}
             style={({pressed}) => [
               styles.field,
-              {borderColor: visible ? theme.colors.primary : '#C9CCD6'},
+              {borderColor: visible ? theme.colors.primary : colors.fieldBorder},
               pressed && styles.fieldPressed,
             ]}>
             <View style={styles.fieldText}>
@@ -104,7 +106,7 @@ export function FilterSelect<T>({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(colors => ({
   field: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -112,7 +114,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     borderWidth: 1,
     borderRadius: 12,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.surface,
   },
 
   fieldPressed: {
@@ -124,12 +126,12 @@ const styles = StyleSheet.create({
   },
 
   fieldLabel: {
-    color: '#7A7A9D',
+    color: colors.textLabel,
     fontWeight: '600',
   },
 
   placeholder: {
-    color: '#97A4AF',
+    color: colors.placeholder,
   },
 
   selectedOption: {
@@ -137,6 +139,6 @@ const styles = StyleSheet.create({
   },
 
   menuContent: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.surface,
   },
-});
+}));

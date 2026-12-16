@@ -1,14 +1,11 @@
 import React from 'react';
 
-import {ScrollView, StyleSheet, View} from 'react-native';
+import {ScrollView, View} from 'react-native';
 
 import {Card, Divider, Icon, Text, useTheme} from 'react-native-paper';
 
 import {APP_VERSION} from '../constants/settings.constants';
-
-const PRIMARY = '#345995';
-const MUTED = '#5F6170';
-const LABEL = '#7A7A9D';
+import {makeStyles, useAppTheme} from '../../../theme';
 
 interface Feature {
   icon: string;
@@ -58,10 +55,12 @@ const PRIVACY_POINTS: Feature[] = [
 ];
 
 function ItemRow({icon, title, description}: Feature): React.JSX.Element {
+  const {colors} = useAppTheme();
+  const styles = useStyles();
   return (
     <View style={styles.itemRow}>
       <View style={styles.itemIcon}>
-        <Icon source={icon} size={18} color={PRIMARY} />
+        <Icon source={icon} size={18} color={colors.primary} />
       </View>
 
       <View style={styles.itemContent}>
@@ -82,6 +81,7 @@ interface InfoRowProps {
 }
 
 function InfoRow({label, value}: InfoRowProps): React.JSX.Element {
+  const styles = useStyles();
   return (
     <View style={styles.infoRow}>
       <Text variant="bodyMedium" style={styles.infoLabel}>
@@ -101,6 +101,7 @@ function SectionCard({
   title: string;
   children: React.ReactNode;
 }): React.JSX.Element {
+  const styles = useStyles();
   return (
     <>
       <Text variant="labelMedium" style={styles.sectionTitle}>
@@ -115,6 +116,8 @@ function SectionCard({
 }
 
 export function AboutScreen(): React.JSX.Element {
+  const {colors} = useAppTheme();
+  const styles = useStyles();
   const theme = useTheme();
 
   return (
@@ -124,7 +127,7 @@ export function AboutScreen(): React.JSX.Element {
       showsVerticalScrollIndicator={false}>
       <View style={styles.hero}>
         <View style={styles.heroIcon}>
-          <Icon source="calendar-text-outline" size={36} color={PRIMARY} />
+          <Icon source="calendar-text-outline" size={36} color={colors.primary} />
         </View>
 
         <Text variant="titleLarge" style={styles.heroTitle}>
@@ -173,7 +176,7 @@ export function AboutScreen(): React.JSX.Element {
       <SectionCard title="DESARROLLO">
         <View style={styles.developerRow}>
           <View style={styles.itemIcon}>
-            <Icon source="code-tags" size={18} color={PRIMARY} />
+            <Icon source="code-tags" size={18} color={colors.primary} />
           </View>
 
           <View style={styles.itemContent}>
@@ -194,7 +197,7 @@ export function AboutScreen(): React.JSX.Element {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(colors => ({
   screen: {
     flex: 1,
   },
@@ -217,7 +220,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#DCE8FF',
+    backgroundColor: colors.primarySoft,
   },
 
   heroTitle: {
@@ -227,7 +230,7 @@ const styles = StyleSheet.create({
 
   heroCaption: {
     marginTop: 2,
-    color: MUTED,
+    color: colors.onSurfaceVariant,
     textAlign: 'center',
   },
 
@@ -236,11 +239,11 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     paddingHorizontal: 10,
     borderRadius: 12,
-    backgroundColor: '#EDF1FD',
+    backgroundColor: colors.primarySofter,
   },
 
   versionText: {
-    color: PRIMARY,
+    color: colors.primary,
     fontWeight: '700',
   },
 
@@ -248,14 +251,14 @@ const styles = StyleSheet.create({
     marginTop: 20,
     marginBottom: 8,
     marginLeft: 4,
-    color: LABEL,
+    color: colors.textLabel,
     fontWeight: '700',
     letterSpacing: 0.6,
   },
 
   card: {
     borderRadius: 16,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.surface,
   },
 
   divider: {
@@ -274,7 +277,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#DCE8FF',
+    backgroundColor: colors.primarySoft,
   },
 
   itemContent: {
@@ -287,7 +290,7 @@ const styles = StyleSheet.create({
 
   itemDescription: {
     marginTop: 2,
-    color: MUTED,
+    color: colors.onSurfaceVariant,
     lineHeight: 18,
   },
 
@@ -299,7 +302,7 @@ const styles = StyleSheet.create({
   },
 
   infoLabel: {
-    color: MUTED,
+    color: colors.onSurfaceVariant,
   },
 
   infoValue: {
@@ -313,12 +316,12 @@ const styles = StyleSheet.create({
   },
 
   developerLabel: {
-    color: MUTED,
+    color: colors.onSurfaceVariant,
   },
 
   footerText: {
     marginTop: 28,
     textAlign: 'center',
-    color: LABEL,
+    color: colors.textLabel,
   },
-});
+}));

@@ -1,8 +1,8 @@
 import React, {useCallback, useRef, useState} from 'react';
 import ViewShot from 'react-native-view-shot';
-import {ScrollView, StyleSheet, View} from 'react-native';
+import {ScrollView, View} from 'react-native';
 
-import {FAB, Text} from 'react-native-paper';
+import {FAB, Text, ThemeProvider} from 'react-native-paper';
 
 import Share from 'react-native-share';
 
@@ -12,14 +12,14 @@ import {useSettings} from '../../settings/context/SettingsContext';
 import {buildInvitationMessage} from '../../settings/utils/messages.utils';
 
 import type {InvitationPreviewScreenProps} from '../../../navigation/navigation.types';
-
-const PRIMARY_COLOR = '#345995';
-const ACTION_BACKGROUND = '#EDF1FD';
+import {makeStyles, useAppTheme, lightTheme} from '../../../theme';
 
 export function InvitationPreviewScreen({
   navigation,
   route,
 }: InvitationPreviewScreenProps): React.JSX.Element {
+  const {colors} = useAppTheme();
+  const styles = useStyles();
   const {invitationId} = route.params;
   const {getInvitation} = useInvitations();
   const invitation = getInvitation(invitationId);
@@ -77,7 +77,10 @@ export function InvitationPreviewScreen({
             quality: 1,
             result: 'tmpfile',
           }}>
-          <InvitationCard invitation={invitation} />
+          {/* La imagen que se comparte siempre va en modo claro. */}
+          <ThemeProvider theme={lightTheme}>
+            <InvitationCard invitation={invitation} />
+          </ThemeProvider>
         </ViewShot>
       </ScrollView>
 
@@ -86,16 +89,16 @@ export function InvitationPreviewScreen({
         open={actionsOpen}
         visible
         icon={actionsOpen ? 'close' : 'dots-vertical'}
-        color="#FFFFFF"
+        color={colors.onPrimary}
         fabStyle={styles.fab}
-        backdropColor="rgba(249, 249, 255, 0.85)"
+        backdropColor={colors.backdrop}
         onStateChange={({open}) => setActionsOpen(open)}
         accessibilityLabel="Opciones de la invitación"
         actions={[
           {
             icon: 'pencil-outline',
             label: 'Editar',
-            color: PRIMARY_COLOR,
+            color: colors.primary,
             style: styles.action,
             onPress: handleEdit,
             accessibilityLabel: 'Editar invitación',
@@ -103,7 +106,7 @@ export function InvitationPreviewScreen({
           {
             icon: 'share-variant',
             label: 'Compartir',
-            color: PRIMARY_COLOR,
+            color: colors.primary,
             style: styles.action,
             onPress: handleShare,
             accessibilityLabel: 'Compartir invitación',
@@ -116,11 +119,11 @@ export function InvitationPreviewScreen({
 
 const CONTENT_MARGIN = 28;
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(colors => ({
   container: {
     flex: 1,
     // Mismo fondo que la imagen capturada para que no se note el borde.
-    backgroundColor: '#F9F9FF',
+    backgroundColor: colors.background,
   },
 
   notFound: {
@@ -135,15 +138,15 @@ const styles = StyleSheet.create({
   },
 
   capture: {
-    backgroundColor: '#F9F9FF',
+    backgroundColor: colors.background,
     padding: CONTENT_MARGIN,
   },
 
   fab: {
-    backgroundColor: PRIMARY_COLOR,
+    backgroundColor: colors.primary,
   },
 
   action: {
-    backgroundColor: ACTION_BACKGROUND,
+    backgroundColor: colors.primarySofter,
   },
-});
+}));
