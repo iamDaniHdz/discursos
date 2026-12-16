@@ -60,6 +60,12 @@ export type SettingsStackParamList = {
   CongregationSettings: undefined;
   MessageSettings: undefined;
   About: undefined;
+
+  Directory: undefined;
+  /** Sin parámetros crea un orador; con `speakerId` lo edita. */
+  SpeakerForm: {speakerId?: string} | undefined;
+  /** Sin parámetros crea una congregación; con `groupId` la edita. */
+  GroupForm: {groupId?: string} | undefined;
 };
 
 export type BottomTabParamList = {
@@ -141,4 +147,21 @@ export type CongregationSettingsScreenProps = NativeStackScreenProps<
 export type MessageSettingsScreenProps = NativeStackScreenProps<
   SettingsStackParamList,
   'MessageSettings'
+>;
+
+// Directorio
+
+export type DirectoryScreenProps = NativeStackScreenProps<
+  SettingsStackParamList,
+  'Directory'
+>;
+
+export type SpeakerFormScreenProps = NativeStackScreenProps<
+  SettingsStackParamList,
+  'SpeakerForm'
+>;
+
+export type GroupFormScreenProps = NativeStackScreenProps<
+  SettingsStackParamList,
+  'GroupForm'
 >;

@@ -1,5 +1,9 @@
 import type {SavedInvitation} from '../../invitations/models/invitation.types';
 import type {SavedAssignment} from '../../assignments/models/assignment.types';
+import type {
+  DirectoryGroup,
+  DirectorySpeaker,
+} from '../../directory/models/directory.types';
 
 /** Identifica los archivos de respaldo de esta app. */
 /*
@@ -12,9 +16,17 @@ const BACKUP_APP_ID = 'discursos';
 /** Sube si en el futuro cambia la forma del archivo. */
 const BACKUP_VERSION = 1;
 
+/** Oradores y congregaciones agregados o editados en el teléfono. */
+export interface BackupDirectory {
+  speakers: DirectorySpeaker[];
+  groups: DirectoryGroup[];
+}
+
 export interface BackupData {
   invitations: SavedInvitation[];
   assignments: SavedAssignment[];
+  /** Opcional: los respaldos anteriores no lo tienen. */
+  directory?: BackupDirectory;
 }
 
 interface BackupFile extends BackupData {
@@ -30,6 +42,7 @@ export function buildBackupJson(data: BackupData): string {
     exportedAt: new Date().toISOString(),
     invitations: data.invitations,
     assignments: data.assignments,
+    directory: data.directory,
   };
 
   return JSON.stringify(file, null, 2);
@@ -83,6 +96,53 @@ function isInvitation(value: unknown): value is SavedInvitation {
   return isRecord(value) && hasStringFields(value, INVITATION_FIELDS);
 }
 
+function isSpeaker(value: unknown): value is DirectorySpeaker {
+  return (
+    isRecord(value) &&
+    hasStringFields(value, ['id', 'name', 'congregation', 'contact']) &&
+    typeof value.active === 'boolean'
+  );
+}
+
+function isGroup(value: unknown): value is DirectoryGroup {
+  return (
+    isRecord(value) &&
+    hasStringFields(value, [
+      'id',
+      'name',
+      'address',
+      'phone',
+      'wm_time',
+      'mm_time',
+    ]) &&
+    typeof value.wm_dow === 'number' &&
+    typeof value.mm_dow === 'number'
+  );
+}
+
+function parseDirectory(value: unknown): BackupDirectory {
+  if (!isRecord(value)) {
+    return {speakers: [], groups: []};
+  }
+
+  return {
+    speakers: Array.isArray(value.speakers)
+      ? value.speakers.filter(isSpeaker)
+      : [],
+    groups: Array.isArray(value.groups) ? value.groups.filter(isGroup) : [],
+  };
+}
+
+/** Total de registros que trae un respaldo. */
+export function countBackupItems(data: BackupData): number {
+  return (
+    data.invitations.length +
+    data.assignments.length +
+    (data.directory?.speakers.length ?? 0) +
+    (data.directory?.groups.length ?? 0)
+  );
+}
+
 function isAssignment(value: unknown): value is SavedAssignment {
   return (
     isRecord(value) &&
@@ -128,7 +188,7 @@ export function parseBackup(text: string): BackupData {
     ? parsed.assignments.filter(isAssignment)
     : [];
 
-  return {invitations, assignments};
+  return {invitations, assignments, directory: parseDirectory(parsed.directory)};
 }
 
 const BASE64_CHARS =

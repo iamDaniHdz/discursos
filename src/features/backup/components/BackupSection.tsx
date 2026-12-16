@@ -1,4 +1,4 @@
-import React, {useCallback, useEffect, useState} from 'react';
+import React, {useCallback, useEffect, useMemo, useState} from 'react';
 
 import {Pressable, View} from 'react-native';
 
@@ -10,6 +10,7 @@ import 'moment/locale/es';
 import {useFeedback} from '../../../shared/feedback/FeedbackContext';
 import {useInvitations} from '../../invitations/context/InvitationsContext';
 import {useAssignments} from '../../assignments/context/AssignmentsContext';
+import {useDirectory} from '../../directory/context/DirectoryContext';
 import {
   exportBackup,
   getLastBackupDate,
@@ -75,6 +76,7 @@ export function BackupSection(): React.JSX.Element {
   const styles = useStyles();
   const {invitations} = useInvitations();
   const {assignments} = useAssignments();
+  const {changes: directoryChanges} = useDirectory();
   const {showMessage} = useFeedback();
   const {requestImport, reportReadError, dialog} = useBackupImport();
 
@@ -87,7 +89,19 @@ export function BackupSection(): React.JSX.Element {
       .catch(() => setLastBackup(null));
   }, []);
 
-  const totalItems = invitations.length + assignments.length;
+  const directory = useMemo(
+    () => ({
+      speakers: directoryChanges.speakers,
+      groups: directoryChanges.groups,
+    }),
+    [directoryChanges.speakers, directoryChanges.groups],
+  );
+
+  const totalItems =
+    invitations.length +
+    assignments.length +
+    directory.speakers.length +
+    directory.groups.length;
 
   const handleExport = useCallback(async () => {
     if (totalItems === 0) {
@@ -98,7 +112,7 @@ export function BackupSection(): React.JSX.Element {
     setBusy('export');
 
     try {
-      const shared = await exportBackup({invitations, assignments});
+      const shared = await exportBackup({invitations, assignments, directory});
 
       if (shared) {
         setLastBackup(new Date());
@@ -110,7 +124,7 @@ export function BackupSection(): React.JSX.Element {
     } finally {
       setBusy(null);
     }
-  }, [assignments, invitations, showMessage, totalItems]);
+  }, [assignments, directory, invitations, showMessage, totalItems]);
 
   const handleImport = useCallback(async () => {
     setBusy('import');

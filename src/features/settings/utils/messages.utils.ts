@@ -1,11 +1,11 @@
 import moment from 'moment';
 import 'moment/locale/es';
 
-import groupsJson from '../../../data/groups.json';
+import {findGroupByName} from '../../directory/utils/directory.utils';
 import {formatDisplayTime} from '../../invitations/utils/date.utils';
 import {DEFAULT_MESSAGES} from '../constants/settings.constants';
 
-import type {Group} from '../../invitations/models/group.types';
+import type {DirectoryGroup} from '../../directory/models/directory.types';
 import type {InvitationDraft} from '../../invitations/models/invitation.types';
 import type {AssignmentDraft} from '../../assignments/models/assignment.types';
 import type {
@@ -13,8 +13,6 @@ import type {
   MessageSettings,
   MessageTemplateKey,
 } from '../models/settings.types';
-
-const groups = groupsJson as Group[];
 
 export type MessageValues = Record<string, string>;
 
@@ -44,7 +42,11 @@ function formatMessageDate(date: string): string {
 }
 
 /** Dirección de la congregación: la propia o la del directorio. */
-function findAddress(congregation: string, settings: AppSettings): string {
+function findAddress(
+  congregation: string,
+  settings: AppSettings,
+  groups: DirectoryGroup[],
+): string {
   const name = congregation.trim().toLocaleLowerCase('es-MX');
 
   if (!name) {
@@ -55,9 +57,7 @@ function findAddress(congregation: string, settings: AppSettings): string {
     return settings.congregation.address.trim();
   }
 
-  const group = groups.find(
-    item => item.name.trim().toLocaleLowerCase('es-MX') === name,
-  );
+  const group = findGroupByName(groups, congregation);
 
   return group?.address.replace(/\r?\n/g, ', ').trim() ?? '';
 }
@@ -65,6 +65,7 @@ function findAddress(congregation: string, settings: AppSettings): string {
 export function getInvitationValues(
   invitation: InvitationDraft,
   settings: AppSettings,
+  groups: DirectoryGroup[],
 ): MessageValues {
   return {
     orador: invitation.speakerName,
@@ -73,7 +74,7 @@ export function getInvitationValues(
     hora: formatDisplayTime(invitation.speechTime),
     numero: invitation.speechNumber,
     tema: invitation.topic,
-    direccion: findAddress(invitation.hostCongregation, settings),
+    direccion: findAddress(invitation.hostCongregation, settings, groups),
   };
 }
 
@@ -95,11 +96,12 @@ export function getAssignmentValues(
 export function buildInvitationMessage(
   invitation: InvitationDraft,
   settings: AppSettings,
+  groups: DirectoryGroup[],
 ): string {
   return composeMessage(
     settings.messages,
     'invitation',
-    getInvitationValues(invitation, settings),
+    getInvitationValues(invitation, settings, groups),
   );
 }
 
@@ -119,6 +121,7 @@ export function buildAssignmentMessage(
 export function getSampleValues(
   key: MessageTemplateKey,
   settings: AppSettings,
+  groups: DirectoryGroup[],
 ): MessageValues {
   const nextSunday = moment().isoWeekday(7).format('YYYY-MM-DD');
 
@@ -135,6 +138,7 @@ export function getSampleValues(
         speakerContact: '',
       },
       settings,
+      groups,
     );
   }
 

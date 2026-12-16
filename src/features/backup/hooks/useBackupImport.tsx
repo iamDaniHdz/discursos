@@ -4,7 +4,12 @@ import {ConfirmDialog} from '../../../shared/components/ConfirmDialog';
 import {useFeedback} from '../../../shared/feedback/FeedbackContext';
 import {useInvitations} from '../../invitations/context/InvitationsContext';
 import {useAssignments} from '../../assignments/context/AssignmentsContext';
-import {InvalidBackupError, type BackupData} from '../utils/backup.utils';
+import {useDirectory} from '../../directory/context/DirectoryContext';
+import {
+  countBackupItems,
+  InvalidBackupError,
+  type BackupData,
+} from '../utils/backup.utils';
 
 export function plural(
   count: number,
@@ -12,6 +17,26 @@ export function plural(
   pluralForm: string,
 ): string {
   return `${count} ${count === 1 ? singular : pluralForm}`;
+}
+
+/** "El archivo tiene 3 invitaciones, 5 asignaciones y 2 oradores. …" */
+function describeImport(data: BackupData): string {
+  const speakers = data.directory?.speakers.length ?? 0;
+  const groups = data.directory?.groups.length ?? 0;
+
+  const parts = [
+    plural(data.invitations.length, 'invitación', 'invitaciones'),
+    plural(data.assignments.length, 'asignación', 'asignaciones'),
+    speakers > 0 ? plural(speakers, 'orador', 'oradores') : null,
+    groups > 0 ? plural(groups, 'congregación', 'congregaciones') : null,
+  ].filter((part): part is string => part !== null);
+
+  const list =
+    parts.length > 1
+      ? `${parts.slice(0, -1).join(', ')} y ${parts[parts.length - 1]}`
+      : parts[0];
+
+  return `El archivo tiene ${list}. Se agregará lo que no tengas y se actualizará lo que haya cambiado. No se borrará nada.`;
 }
 
 interface BackupImport {
@@ -30,13 +55,14 @@ interface BackupImport {
 export function useBackupImport(): BackupImport {
   const {mergeInvitations} = useInvitations();
   const {mergeAssignments} = useAssignments();
+  const {mergeDirectory} = useDirectory();
   const {showMessage} = useFeedback();
 
   const [pendingImport, setPendingImport] = useState<BackupData | null>(null);
 
   const requestImport = useCallback(
     (data: BackupData) => {
-      if (data.invitations.length === 0 && data.assignments.length === 0) {
+      if (countBackupItems(data) === 0) {
         showMessage('El respaldo no tiene datos');
         return;
       }
@@ -69,9 +95,18 @@ export function useBackupImport(): BackupImport {
     try {
       const invitationsResult = await mergeInvitations(data.invitations);
       const assignmentsResult = await mergeAssignments(data.assignments);
+      const directoryResult = data.directory
+        ? await mergeDirectory(data.directory)
+        : {added: 0, updated: 0};
 
-      const added = invitationsResult.added + assignmentsResult.added;
-      const updated = invitationsResult.updated + assignmentsResult.updated;
+      const added =
+        invitationsResult.added +
+        assignmentsResult.added +
+        directoryResult.added;
+      const updated =
+        invitationsResult.updated +
+        assignmentsResult.updated +
+        directoryResult.updated;
 
       if (added === 0 && updated === 0) {
         showMessage('Tus datos ya estaban al día');
@@ -95,19 +130,7 @@ export function useBackupImport(): BackupImport {
       visible={pendingImport !== null}
       icon="database-import-outline"
       title="¿Importar respaldo?"
-      message={
-        pendingImport
-          ? `El archivo tiene ${plural(
-              pendingImport.invitations.length,
-              'invitación',
-              'invitaciones',
-            )} y ${plural(
-              pendingImport.assignments.length,
-              'asignación',
-              'asignaciones',
-            )}. Se agregarán las que no tengas y se actualizarán las que hayan cambiado. No se borrará nada.`
-          : ''
-      }
+      message={pendingImport ? describeImport(pendingImport) : ''}
       confirmLabel="Importar"
       confirmIcon="database-import-outline"
       onConfirm={confirmImport}

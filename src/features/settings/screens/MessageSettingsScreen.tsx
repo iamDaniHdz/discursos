@@ -15,6 +15,7 @@ import {InvitationTextInput} from '../../invitations/components/InvitationTextIn
 import {useFeedback} from '../../../shared/feedback/FeedbackContext';
 import {useUnsavedChangesGuard} from '../../../shared/hooks/useUnsavedChangesGuard';
 import {useSettings} from '../context/SettingsContext';
+import {useDirectory} from '../../directory/context/DirectoryContext';
 import {
   DEFAULT_MESSAGES,
   MESSAGE_VARIABLES,
@@ -68,6 +69,7 @@ export function MessageSettingsScreen({
   const styles = useStyles();
   const theme = useTheme();
   const {settings, updateMessages} = useSettings();
+  const {groups} = useDirectory();
   const {showMessage} = useFeedback();
 
   const [initialMessages] = useState<MessageSettings>(() => settings.messages);
@@ -88,7 +90,7 @@ export function MessageSettingsScreen({
   const preview = composeMessage(
     messages,
     selected,
-    getSampleValues(selected, settings),
+    getSampleValues(selected, settings, groups),
   );
 
   const updateTemplate = (value: string): void => {

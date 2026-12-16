@@ -13,6 +13,7 @@ import {
   SettingsProvider,
   useSettings,
 } from '../features/settings/context/SettingsContext';
+import {DirectoryProvider} from '../features/directory/context/DirectoryContext';
 import {IncomingBackupHandler} from '../features/backup/components/IncomingBackupHandler';
 import {darkTheme, lightTheme} from '../theme';
 import {applyNativeColorScheme} from '../theme/colorScheme';
@@ -50,14 +51,16 @@ function ThemedApp(): React.JSX.Element | null {
         backgroundColor={theme.colors.background}
       />
 
-      <InvitationsProvider>
-        <AssignmentsProvider>
-          <FeedbackProvider>
-            <AppNavigator />
-            <IncomingBackupHandler />
-          </FeedbackProvider>
-        </AssignmentsProvider>
-      </InvitationsProvider>
+      <DirectoryProvider>
+        <InvitationsProvider>
+          <AssignmentsProvider>
+            <FeedbackProvider>
+              <AppNavigator />
+              <IncomingBackupHandler />
+            </FeedbackProvider>
+          </AssignmentsProvider>
+        </InvitationsProvider>
+      </DirectoryProvider>
 
       {/* La app ya carga detrás mientras se muestra. */}
       {showSplash ? <SplashScreen onFinish={hideSplash} /> : null}
