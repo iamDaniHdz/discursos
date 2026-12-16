@@ -1,6 +1,6 @@
 import { HelperText, Text, TextInput, useTheme } from 'react-native-paper';
 import type { ComponentProps } from 'react';
-import { StyleSheet, View, StyleProp, ViewStyle} from 'react-native';
+import { StyleSheet, View, StyleProp, TextStyle, ViewStyle} from 'react-native';
 interface InvitationTextInputProps {
   value: string;
   onChangeText: (value: string) => void;
@@ -18,6 +18,8 @@ interface InvitationTextInputProps {
   maxLength?: number;
 
   inputStyle?: StyleProp<ViewStyle>;
+  /** Estilo del texto dentro del campo (por ejemplo, su relleno). */
+  contentStyle?: StyleProp<TextStyle>;
 }
 
 export function InvitationTextInput({
@@ -34,6 +36,7 @@ export function InvitationTextInput({
   disabled = false,
   maxLength,
   inputStyle,
+  contentStyle,
 }: InvitationTextInputProps): React.JSX.Element {
   const theme = useTheme();
   return (
@@ -64,6 +67,7 @@ export function InvitationTextInput({
         maxLength={maxLength}
         outlineStyle={styles.input}
         style={inputStyle}
+        contentStyle={[multiline && styles.multilineContent, contentStyle]}
         theme={{
           colors: {
             primary: theme.colors.primary,
@@ -85,6 +89,14 @@ const styles = StyleSheet.create({
   label: {
     marginBottom: 4,
     
+  },
+  /*
+   * Sin etiqueta interna, Paper deja el texto de varias líneas pegado
+   * arriba; este relleno lo alinea con el ícono y con los demás campos.
+   */
+  multilineContent: {
+    paddingTop: 16,
+    paddingBottom: 16,
   },
   input: {
     borderWidth: 1,

@@ -18,6 +18,12 @@ const detailHeader: NativeStackNavigationOptions = {
   },
 };
 
+export function detailScreenOptions(
+  title: string,
+): NativeStackNavigationOptions {
+  return {...detailHeader, title};
+}
+
 export function invitationFormOptions({
   route,
 }: {

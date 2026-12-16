@@ -8,6 +8,8 @@ import Share from 'react-native-share';
 
 import {InvitationCard} from '../components/InvitationCard';
 import {useInvitations} from '../context/InvitationsContext';
+import {useSettings} from '../../settings/context/SettingsContext';
+import {buildInvitationMessage} from '../../settings/utils/messages.utils';
 
 import type {InvitationPreviewScreenProps} from '../../../navigation/navigation.types';
 
@@ -21,6 +23,7 @@ export function InvitationPreviewScreen({
   const {invitationId} = route.params;
   const {getInvitation} = useInvitations();
   const invitation = getInvitation(invitationId);
+  const {settings} = useSettings();
 
   const viewShotRef = useRef<React.ComponentRef<typeof ViewShot>>(null);
   const [actionsOpen, setActionsOpen] = useState(false);
@@ -44,12 +47,12 @@ export function InvitationPreviewScreen({
         type: 'image/png',
         failOnCancel: false,
         title: 'Invitación de discurso público',
-        message: `Buen día hno. *${invitation.speakerName}*, le comparto su asignación de Discurso Público para discursar en la Congregación *${invitation.hostCongregation}*. Saludos cordiales.`,
+        message: buildInvitationMessage(invitation, settings),
       });
     } catch (error) {
       console.error('Error sharing image:', error);
     }
-  }, [invitation]);
+  }, [invitation, settings]);
 
   const handleEdit = useCallback((): void => {
     navigation.navigate('InvitationForm', {invitationId});
