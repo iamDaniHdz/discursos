@@ -43,8 +43,67 @@ import type {DiscoursesScreenProps} from '../../../navigation/navigation.types';
 import {makeStyles, useAppTheme, useSegmentedButtonsTheme} from '../../../theme';
 import {getStatus, type ShareStatus} from '../../../shared/status/status';
 import {StatusChip} from '../../../shared/status/StatusChip';
+import {useSettings} from '../../settings/context/SettingsContext';
+import {
+  getInvitationKind,
+  type InvitationKind,
+} from '../utils/invitation.kind';
 
 type TimeFilter = 'upcoming' | 'past' | 'all';
+
+/*
+ * Qué invitaciones se listan: las de discursos en mi congregación
+ * (de oradores locales o visitantes) o las de mis oradores que salen
+ * a discursar a otra congregación.
+ */
+type ScopeFilter = 'home' | 'outgoing';
+
+const SCOPE_OPTIONS: FilterSelectOption<ScopeFilter>[] = [
+  {value: 'home', label: 'Discursos en mi congregación'},
+  {value: 'outgoing', label: 'Salidas a discursar'},
+];
+
+function matchesScope(
+  kind: InvitationKind | null,
+  scope: ScopeFilter,
+): boolean {
+  return scope === 'outgoing' ? kind === 'outgoing' : kind !== 'outgoing';
+}
+
+const SPEAKER_KIND_INFO = {
+  local: {label: 'Local', icon: 'home-account'},
+  visitor: {label: 'Visitante', icon: 'account-arrow-right-outline'},
+} as const;
+
+/** Etiqueta que distingue al orador local del visitante. */
+function SpeakerKindLabel({
+  kind,
+}: {
+  kind: 'local' | 'visitor';
+}): React.JSX.Element {
+  const styles = useStyles();
+  const {colors} = useAppTheme();
+  const info = SPEAKER_KIND_INFO[kind];
+  const isLocal = kind === 'local';
+
+  return (
+    <View
+      style={[styles.kindLabel, isLocal ? styles.kindLocal : styles.kindVisitor]}>
+      <MaterialDesignIcons
+        name={info.icon}
+        size={13}
+        color={isLocal ? colors.primary : colors.onSurfaceVariant}
+      />
+      <Text
+        style={[
+          styles.kindText,
+          isLocal ? styles.kindTextLocal : styles.kindTextVisitor,
+        ]}>
+        {info.label}
+      </Text>
+    </View>
+  );
+}
 
 /** Minúsculas y sin acentos, para que "jesus" encuentre "Jesús". */
 function normalizeText(text: string): string {
@@ -130,6 +189,13 @@ function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
+/** Fecha corta para la etiqueta de la tarjeta, p. ej. "Dom 21 dic". */
+function formatShortDate(date: string): string {
+  return capitalize(
+    moment(date).locale('es').format('ddd D MMM').replace(/\./g, ''),
+  );
+}
+
 interface InvitationSection {
   title: string;
   data: SavedInvitation[];
@@ -205,6 +271,7 @@ function buildSections(
 /** Colores del menú de cada tarjeta, en la gama azul de la app. */
 interface InvitationListItemProps {
   invitation: SavedInvitation;
+  kind: InvitationKind | null;
   isPast: boolean;
   onOpen: () => void;
   onEdit: () => void;
@@ -215,6 +282,7 @@ interface InvitationListItemProps {
 
 function InvitationListItem({
   invitation,
+  kind,
   isPast,
   onOpen,
   onEdit,
@@ -242,12 +310,13 @@ function InvitationListItem({
         <View style={styles.cardHeader}>
           <View style={styles.badge}>
             <MaterialDesignIcons
-              name="book-open-variant"
+              name="calendar-outline"
               size={16}
               color={colors.accent}
             />
             <Text style={styles.badgeText}>
-              Bosquejo {invitation.speechNumber}
+              {formatShortDate(invitation.speechDate)} ·{' '}
+              {formatInvitationTime(invitation.speechTime)}
             </Text>
           </View>
 
@@ -303,6 +372,9 @@ function InvitationListItem({
         </View>
 
         <Text variant="titleMedium" style={styles.topic} numberOfLines={2}>
+          <Text style={styles.speechNumber}>
+            #{invitation.speechNumber} ·{' '}
+          </Text>
           {invitation.topic}
         </Text>
 
@@ -315,30 +387,41 @@ function InvitationListItem({
           <Text variant="bodyMedium" style={styles.metaText} numberOfLines={1}>
             {invitation.speakerName}
           </Text>
+          {kind === 'local' || kind === 'visitor' ? (
+            <SpeakerKindLabel kind={kind} />
+          ) : null}
         </View>
 
-        <View style={styles.metaRow}>
-          <MaterialDesignIcons
-            name="account-group-outline"
-            size={16}
-            color={theme.colors.outline}
-          />
-          <Text variant="bodyMedium" style={styles.metaText} numberOfLines={1}>
-            {invitation.speakerCongregation}
-          </Text>
-        </View>
-
-        <View style={styles.metaRow}>
-          <MaterialDesignIcons
-            name="calendar-outline"
-            size={16}
-            color={theme.colors.outline}
-          />
-          <Text variant="bodyMedium" style={styles.metaText}>
-            {formatInvitationDate(invitation.speechDate)} ·{' '}
-            {formatInvitationTime(invitation.speechTime)}
-          </Text>
-        </View>
+        {/* En las salidas importa a dónde va el orador, no de dónde es. */}
+        {kind === 'outgoing' ? (
+          <View style={styles.metaRow}>
+            <MaterialDesignIcons
+              name="map-marker-outline"
+              size={16}
+              color={theme.colors.outline}
+            />
+            <Text
+              variant="bodyMedium"
+              style={styles.metaText}
+              numberOfLines={1}>
+              {invitation.hostCongregation}
+            </Text>
+          </View>
+        ) : (
+          <View style={styles.metaRow}>
+            <MaterialDesignIcons
+              name="account-group-outline"
+              size={16}
+              color={theme.colors.outline}
+            />
+            <Text
+              variant="bodyMedium"
+              style={styles.metaText}
+              numberOfLines={1}>
+              {invitation.speakerCongregation}
+            </Text>
+          </View>
+        )}
       </Card.Content>
     </Card>
   );
@@ -360,27 +443,47 @@ export function DiscoursesScreen({
     setInvitationStatus,
   } = useInvitations();
   const {showMessage} = useFeedback();
+  const {settings} = useSettings();
+  const myCongregation = settings.congregation.name;
+  // Sin "Mi congregación" no se distinguen las salidas a discursar.
+  const canFilterScope = myCongregation.trim().length > 0;
 
   const todayKey = getTodayKey();
+
+  const kinds = useMemo(
+    () =>
+      new Map(
+        invitations.map(invitation => [
+          invitation.id,
+          getInvitationKind(invitation, myCongregation),
+        ]),
+      ),
+    [invitations, myCongregation],
+  );
 
   const [searchQuery, setSearchQuery] = useState('');
   const [filtersVisible, setFiltersVisible] = useState(false);
   const [timeFilter, setTimeFilter] = useState<TimeFilter>('upcoming');
   const [yearFilter, setYearFilter] = useState<YearFilter>(null);
   const [monthFilter, setMonthFilter] = useState<MonthFilter>(null);
+  const [scopeFilter, setScopeFilter] = useState<ScopeFilter>('home');
+  const activeScope: ScopeFilter = canFilterScope ? scopeFilter : 'home';
+  const isOutgoing = activeScope === 'outgoing';
 
   /*
-   * Primero se aplican la búsqueda y Próximos / Pasados / Todo;
+   * Primero se aplican el tipo (en mi congregación o salidas),
+   * la búsqueda y Próximos / Pasados / Todo;
    * mes y año filtran sobre ese resultado.
    */
   const timeFiltered = useMemo(
     () =>
       invitations.filter(
         invitation =>
+          matchesScope(kinds.get(invitation.id) ?? null, activeScope) &&
           matchesSearch(invitation, searchQuery) &&
           matchesTimeFilter(invitation, timeFilter, todayKey),
       ),
-    [invitations, searchQuery, timeFilter, todayKey],
+    [invitations, kinds, activeScope, searchQuery, timeFilter, todayKey],
   );
 
   // Años con invitaciones, del más reciente al más antiguo.
@@ -480,14 +583,18 @@ export function DiscoursesScreen({
 
   const hasInvitations = invitations.length > 0;
   const isSearching = searchQuery.trim().length > 0;
-  const activeDateFilters = (activeYear ? 1 : 0) + (activeMonth ? 1 : 0);
+  const activeFilters =
+    (activeYear ? 1 : 0) + (activeMonth ? 1 : 0) + (isOutgoing ? 1 : 0);
 
-  const clearDateFilters = (): void => {
+  const clearFilters = (): void => {
     setYearFilter(null);
     setMonthFilter(null);
+    setScopeFilter('home');
   };
 
-  let emptyTitle = 'No hay discursos próximos';
+  let emptyTitle = isOutgoing
+    ? 'No hay salidas próximas'
+    : 'No hay discursos próximos';
   let emptyDescription =
     'Cambia el filtro a "Todo" para ver el resto de tus invitaciones.';
 
@@ -500,7 +607,13 @@ export function DiscoursesScreen({
     emptyDescription =
       'No hay discursos que coincidan con tu búsqueda en esta vista. Prueba con otro nombre, tema o número de bosquejo, o cambia el filtro a "Todo".';
   } else if (timeFilter === 'past') {
-    emptyTitle = 'No hay discursos pasados';
+    emptyTitle = isOutgoing
+      ? 'No hay salidas pasadas'
+      : 'No hay discursos pasados';
+  } else if (isOutgoing && timeFilter === 'all') {
+    emptyTitle = 'No hay salidas a discursar';
+    emptyDescription =
+      'Aquí aparecen las invitaciones de oradores de tu congregación para discursar en otra.';
   }
 
   const renderEmptyState = (): React.JSX.Element => (
@@ -564,11 +677,11 @@ export function DiscoursesScreen({
                 iconColor={colors.primary}
                 style={styles.filtersButton}
                 onPress={() => setFiltersVisible(true)}
-                accessibilityLabel="Filtrar por mes y año"
+                accessibilityLabel="Filtros"
               />
-              {activeDateFilters > 0 ? (
+              {activeFilters > 0 ? (
                 <Badge size={18} style={styles.filtersBadge}>
-                  {activeDateFilters}
+                  {activeFilters}
                 </Badge>
               ) : null}
             </View>
@@ -582,8 +695,17 @@ export function DiscoursesScreen({
             style={styles.timeFilter}
           />
 
-          {activeDateFilters > 0 ? (
+          {activeFilters > 0 ? (
             <View style={styles.activeFilters}>
+              {isOutgoing ? (
+                <Chip
+                  compact
+                  icon="map-marker-path"
+                  style={styles.activeFilterChip}
+                  onClose={() => setScopeFilter('home')}>
+                  Salidas a discursar
+                </Chip>
+              ) : null}
               {activeMonth ? (
                 <Chip
                   compact
@@ -610,9 +732,18 @@ export function DiscoursesScreen({
           visible={filtersVisible}
           onDismiss={() => setFiltersVisible(false)}
           style={styles.dialog}>
-          <Dialog.Title style={styles.dialogTitle}>Filtrar por fecha</Dialog.Title>
+          <Dialog.Title style={styles.dialogTitle}>Filtros</Dialog.Title>
 
           <Dialog.Content style={styles.dialogContent}>
+            {canFilterScope ? (
+              <FilterSelect
+                label="Mostrar"
+                value={activeScope}
+                options={SCOPE_OPTIONS}
+                onChange={setScopeFilter}
+              />
+            ) : null}
+
             <FilterSelect
               label="Mes"
               value={activeMonth}
@@ -631,8 +762,8 @@ export function DiscoursesScreen({
           <Dialog.Actions>
             <Button
               textColor={colors.primary}
-              disabled={activeDateFilters === 0}
-              onPress={clearDateFilters}>
+              disabled={activeFilters === 0}
+              onPress={clearFilters}>
               Limpiar
             </Button>
             <Button
@@ -666,6 +797,7 @@ export function DiscoursesScreen({
           renderItem={({item}) => (
             <InvitationListItem
               invitation={item}
+              kind={kinds.get(item.id) ?? null}
               isPast={item.speechDate < todayKey}
               onOpen={() => handleOpen(item)}
               onEdit={() => handleEdit(item)}
@@ -892,6 +1024,12 @@ const useStyles = makeStyles(colors => ({
     marginBottom: 4,
   },
 
+  speechNumber: {
+    color: colors.accent,
+    fontSize: 14,
+    fontWeight: '700',
+  },
+
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -900,6 +1038,39 @@ const useStyles = makeStyles(colors => ({
 
   metaText: {
     flex: 1,
+    color: colors.onSurfaceVariant,
+  },
+
+  kindLabel: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingVertical: 2,
+    paddingHorizontal: 8,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+
+  kindLocal: {
+    backgroundColor: colors.primarySoft,
+    borderColor: colors.primarySoft,
+  },
+
+  kindVisitor: {
+    backgroundColor: colors.surface,
+    borderColor: colors.fieldBorder,
+  },
+
+  kindText: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+
+  kindTextLocal: {
+    color: colors.primary,
+  },
+
+  kindTextVisitor: {
     color: colors.onSurfaceVariant,
   },
 

@@ -13,6 +13,8 @@ import 'moment/locale/es';
 
 import {useInvitations} from '../../invitations/context/InvitationsContext';
 import {useAssignments} from '../../assignments/context/AssignmentsContext';
+import {useSettings} from '../../settings/context/SettingsContext';
+import {getInvitationKind} from '../../invitations/utils/invitation.kind';
 import {
   formatWeekTitle,
   getWeekKey,
@@ -290,6 +292,8 @@ export function HomeScreen({navigation}: HomeScreenProps): React.JSX.Element {
   const insets = useSafeAreaInsets();
   const {invitations, setInvitationStatus} = useInvitations();
   const {assignments, setAssignmentStatus} = useAssignments();
+  const {settings} = useSettings();
+  const myCongregation = settings.congregation.name;
 
   const now = moment().locale('es');
   const todayKey = now.format('YYYY-MM-DD');
@@ -298,14 +302,19 @@ export function HomeScreen({navigation}: HomeScreenProps): React.JSX.Element {
   const upcomingDiscourses = useMemo(
     () =>
       invitations
-        .filter(invitation => invitation.speechDate >= todayKey)
+        // Solo los discursos en mi congregación, sin las salidas.
+        .filter(
+          invitation =>
+            invitation.speechDate >= todayKey &&
+            getInvitationKind(invitation, myCongregation) !== 'outgoing',
+        )
         .sort((a, b) =>
           `${a.speechDate} ${a.speechTime}`.localeCompare(
             `${b.speechDate} ${b.speechTime}`,
           ),
         )
         .slice(0, UPCOMING_LIMIT),
-    [invitations, todayKey],
+    [invitations, todayKey, myCongregation],
   );
 
   const weekGroups = useMemo(
