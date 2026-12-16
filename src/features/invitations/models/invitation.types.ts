@@ -1,3 +1,5 @@
+import type {ShareStatus} from '../../../shared/status/status';
+
 export interface InvitationDraft {
   speechNumber: string;
   topic: string;
@@ -12,6 +14,8 @@ export interface InvitationDraft {
 
 export interface SavedInvitation extends InvitationDraft {
   id: string;
+  /** Sin valor en las invitaciones anteriores: cuenta como "pending". */
+  status?: ShareStatus;
   createdAt: string;
   updatedAt: string;
 }

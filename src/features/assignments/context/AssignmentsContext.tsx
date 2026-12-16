@@ -13,6 +13,8 @@ import type {
   SavedAssignment,
 } from '../models/assignment.types';
 
+import type {ShareStatus} from '../../../shared/status/status';
+
 import {
   createAssignmentId,
   loadAssignments,
@@ -28,6 +30,8 @@ interface AssignmentsContextValue {
     id: string,
     draft: AssignmentDraft,
   ) => Promise<SavedAssignment | undefined>;
+  /** Cambia el estado (pendiente, enviada, confirmada). */
+  setAssignmentStatus: (id: string, status: ShareStatus) => Promise<void>;
   deleteAssignment: (id: string) => Promise<void>;
   /** Vuelve a agregar un elemento eliminado (para "Deshacer"). */
   restoreAssignment: (item: SavedAssignment) => Promise<void>;
@@ -101,6 +105,7 @@ export function AssignmentsProvider({
       const assignment: SavedAssignment = {
         ...draft,
         id: createAssignmentId(),
+        status: 'pending',
         createdAt: now,
         updatedAt: now,
       };
@@ -134,6 +139,19 @@ export function AssignmentsProvider({
       );
 
       return updated;
+    },
+    [commit],
+  );
+
+  const setAssignmentStatus = useCallback(
+    async (id: string, status: ShareStatus): Promise<void> => {
+      await commit(
+        assignmentsRef.current.map(item =>
+          item.id === id
+            ? {...item, status, updatedAt: new Date().toISOString()}
+            : item,
+        ),
+      );
     },
     [commit],
   );
@@ -190,6 +208,7 @@ export function AssignmentsProvider({
       getAssignment,
       createAssignment,
       updateAssignment,
+      setAssignmentStatus,
       deleteAssignment,
       restoreAssignment,
       mergeAssignments,
@@ -200,6 +219,7 @@ export function AssignmentsProvider({
       getAssignment,
       createAssignment,
       updateAssignment,
+      setAssignmentStatus,
       deleteAssignment,
       restoreAssignment,
       mergeAssignments,

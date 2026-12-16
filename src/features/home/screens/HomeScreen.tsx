@@ -25,6 +25,8 @@ import type {
 } from '../../assignments/models/assignment.types';
 import type {HomeScreenProps} from '../../../navigation/navigation.types';
 import {makeStyles, useAppTheme} from '../../../theme';
+import {getStatus, type ShareStatus} from '../../../shared/status/status';
+import {StatusChip} from '../../../shared/status/StatusChip';
 
 type IconName = React.ComponentProps<typeof MaterialDesignIcons>['name'];
 
@@ -172,12 +174,14 @@ interface UpcomingDiscourseRowProps {
   invitation: SavedInvitation;
   isLast: boolean;
   onPress: () => void;
+  onStatusChange: (status: ShareStatus) => void;
 }
 
 function UpcomingDiscourseRow({
   invitation,
   isLast,
   onPress,
+  onStatusChange,
 }: UpcomingDiscourseRowProps): React.JSX.Element {
   const {colors} = useAppTheme();
   const styles = useStyles();
@@ -211,6 +215,12 @@ function UpcomingDiscourseRow({
         </Text>
       </View>
 
+      <StatusChip
+        compact
+        status={getStatus(invitation)}
+        onChange={onStatusChange}
+      />
+
       <MaterialDesignIcons name="chevron-right" size={22} color={colors.onSurfaceVariant} />
     </Pressable>
   );
@@ -220,12 +230,14 @@ interface WeekAssignmentRowProps {
   group: InterventionGroup;
   isLast: boolean;
   onOpen: (assignment: SavedAssignment) => void;
+  onStatusChange: (assignment: SavedAssignment, status: ShareStatus) => void;
 }
 
 function WeekAssignmentRow({
   group,
   isLast,
   onOpen,
+  onStatusChange,
 }: WeekAssignmentRowProps): React.JSX.Element {
   const {colors} = useAppTheme();
   const styles = useStyles();
@@ -257,6 +269,12 @@ function WeekAssignmentRow({
               : assignment.name}
           </Text>
 
+          <StatusChip
+            compact
+            status={getStatus(assignment)}
+            onChange={status => onStatusChange(assignment, status)}
+          />
+
           <MaterialDesignIcons name="chevron-right" size={20} color={colors.onSurfaceVariant} />
         </Pressable>
       ))}
@@ -270,8 +288,8 @@ export function HomeScreen({navigation}: HomeScreenProps): React.JSX.Element {
   const styles = useStyles();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const {invitations} = useInvitations();
-  const {assignments} = useAssignments();
+  const {invitations, setInvitationStatus} = useInvitations();
+  const {assignments, setAssignmentStatus} = useAssignments();
 
   const now = moment().locale('es');
   const todayKey = now.format('YYYY-MM-DD');
@@ -370,6 +388,9 @@ export function HomeScreen({navigation}: HomeScreenProps): React.JSX.Element {
               group={group}
               isLast={index === weekGroups.length - 1}
               onOpen={openAssignment}
+              onStatusChange={(assignment, status) =>
+                setAssignmentStatus(assignment.id, status)
+              }
             />
           ))
         ) : (
@@ -398,6 +419,9 @@ export function HomeScreen({navigation}: HomeScreenProps): React.JSX.Element {
               invitation={invitation}
               isLast={index === upcomingDiscourses.length - 1}
               onPress={() => openInvitation(invitation)}
+              onStatusChange={status =>
+                setInvitationStatus(invitation.id, status)
+              }
             />
           ))
         ) : (

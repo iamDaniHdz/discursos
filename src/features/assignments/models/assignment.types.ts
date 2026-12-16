@@ -1,3 +1,5 @@
+import type {ShareStatus} from '../../../shared/status/status';
+
 export type AssignmentRoom = 'Principal' | 'Auxiliar';
 
 export interface AssignmentDraft {
@@ -11,6 +13,8 @@ export interface AssignmentDraft {
 
 export interface SavedAssignment extends AssignmentDraft {
   id: string;
+  /** Sin valor en las asignaciones anteriores: cuenta como "pending". */
+  status?: ShareStatus;
   createdAt: string;
   updatedAt: string;
 }

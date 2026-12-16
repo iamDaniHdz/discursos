@@ -32,6 +32,12 @@ export interface AppExtraColors {
   /** Tarjetas destacadas en azul intenso (accesos rápidos de Inicio). */
   hero: string;
   onHero: string;
+  /** Estado "Pendiente" (ámbar). */
+  warning: string;
+  warningContainer: string;
+  /** Estado "Confirmada" (verde). */
+  success: string;
+  successContainer: string;
 }
 
 export type AppColors = MD3Theme['colors'] & AppExtraColors;
@@ -106,6 +112,10 @@ export const lightTheme: AppTheme = {
     backdrop: 'rgba(249, 249, 255, 0.85)',
     hero: '#345995',
     onHero: '#FFFFFF',
+    warning: '#8A5A00',
+    warningContainer: '#FFF1D6',
+    success: '#1E7B4F',
+    successContainer: '#DDF3E6',
   },
 };
 
@@ -175,6 +185,10 @@ export const darkTheme: AppTheme = {
     backdrop: 'rgba(16, 20, 27, 0.85)',
     hero: '#2B4A80',
     onHero: '#F1F5FF',
+    warning: '#F2C46D',
+    warningContainer: '#3D2F12',
+    success: '#7FD6A4',
+    successContainer: '#1D3B2B',
   },
 };
 
