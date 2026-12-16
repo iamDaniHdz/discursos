@@ -1,6 +1,6 @@
-import React, {useEffect} from 'react';
+import React, {useCallback, useEffect, useState} from 'react';
 
-import {Appearance, StatusBar} from 'react-native';
+import {StatusBar} from 'react-native';
 
 import {PaperProvider} from 'react-native-paper';
 import {SafeAreaProvider} from 'react-native-safe-area-context';
@@ -15,6 +15,8 @@ import {
 } from '../features/settings/context/SettingsContext';
 import {IncomingBackupHandler} from '../features/backup/components/IncomingBackupHandler';
 import {darkTheme, lightTheme} from '../theme';
+import {applyNativeColorScheme} from '../theme/colorScheme';
+import {SplashScreen} from './components/SplashScreen';
 
 /** Aplica el tema elegido en Ajustes (claro u oscuro) a toda la app. */
 function ThemedApp(): React.JSX.Element | null {
@@ -22,14 +24,17 @@ function ThemedApp(): React.JSX.Element | null {
   const isDark = settings.appearance.darkMode;
   const theme = isDark ? darkTheme : lightTheme;
 
+  const [showSplash, setShowSplash] = useState(true);
+  const hideSplash = useCallback(() => setShowSplash(false), []);
+
   /*
    * También fija el modo de Android para la app, así los diálogos
-   * nativos (calendario, reloj) usan el mismo modo que la app y no
-   * el del teléfono.
+   * nativos (calendario, reloj) y la pantalla de inicio usan el mismo
+   * modo que la app y no el del teléfono.
    */
   useEffect(() => {
     if (!isLoading) {
-      Appearance.setColorScheme(isDark ? 'dark' : 'light');
+      applyNativeColorScheme(isDark);
     }
   }, [isDark, isLoading]);
 
@@ -53,6 +58,9 @@ function ThemedApp(): React.JSX.Element | null {
           </FeedbackProvider>
         </AssignmentsProvider>
       </InvitationsProvider>
+
+      {/* La app ya carga detrás mientras se muestra. */}
+      {showSplash ? <SplashScreen onFinish={hideSplash} /> : null}
     </PaperProvider>
   );
 }
