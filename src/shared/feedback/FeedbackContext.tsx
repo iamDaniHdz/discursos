@@ -30,7 +30,7 @@ interface FeedbackContextValue {
 const FeedbackContext = createContext<FeedbackContextValue | null>(null);
 
 /** Alto aproximado de la barra inferior, para que el aviso quede encima. */
-const TAB_BAR_OFFSET = 64;
+const TAB_BAR_OFFSET = 76;
 
 const DEFAULT_DURATION = 3000;
 const ACTION_DURATION = 5000;

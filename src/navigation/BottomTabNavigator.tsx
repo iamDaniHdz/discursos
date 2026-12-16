@@ -1,6 +1,6 @@
 import React from 'react';
 
-import {StyleSheet, View} from 'react-native';
+import {StyleSheet, Text, View} from 'react-native';
 
 import {createBottomTabNavigator} from '@react-navigation/bottom-tabs';
 import MaterialDesignIcons from '@react-native-vector-icons/material-design-icons';
@@ -89,7 +89,38 @@ function createTabBarIcon(
   return TabBarIcon;
 }
 
-const TAB_BAR_BASE_HEIGHT = 64;
+interface TabBarLabelProps {
+  color: string;
+  position: 'beside-icon' | 'below-icon';
+  children: string;
+}
+
+/*
+ * Etiqueta propia: la de React Navigation siempre se corta a una
+ * línea. Debajo del icono puede ocupar hasta dos líneas.
+ */
+function renderTabBarLabel({
+  color,
+  position,
+  children,
+}: TabBarLabelProps): React.JSX.Element {
+  const isBelowIcon = position === 'below-icon';
+
+  return (
+    <Text
+      numberOfLines={isBelowIcon ? 2 : 1}
+      style={[
+        styles.tabBarLabel,
+        isBelowIcon ? styles.tabBarLabelBelow : styles.tabBarLabelBeside,
+        {color},
+      ]}>
+      {children}
+    </Text>
+  );
+}
+
+// Espacio para el icono y una etiqueta de hasta dos líneas.
+const TAB_BAR_BASE_HEIGHT = 76;
 
 export function BottomTabNavigator(): React.JSX.Element {
   const {colors} = useTheme();
@@ -110,7 +141,7 @@ export function BottomTabNavigator(): React.JSX.Element {
             paddingBottom: insets.bottom,
           },
         ],
-        tabBarLabelStyle: styles.tabBarLabel,
+        tabBarLabel: renderTabBarLabel,
         tabBarItemStyle: styles.tabBarItem,
         tabBarIcon: createTabBarIcon(route.name, colors.secondaryContainer),
       })}>
@@ -126,7 +157,7 @@ export function BottomTabNavigator(): React.JSX.Element {
         name="AssignmentsStack"
         component={AssignmentsStackNavigator}
         options={{
-          title: 'Asignaciones',
+          title: 'Asignaciones estudiantiles',
         }}
       />
 
@@ -134,7 +165,7 @@ export function BottomTabNavigator(): React.JSX.Element {
         name="DiscoursesStack"
         component={DiscoursesStackNavigator}
         options={{
-          title: 'Discursos',
+          title: 'Discursos públicos',
         }}
       />
 
@@ -160,13 +191,23 @@ const styles = StyleSheet.create({
   },
 
   tabBarItem: {
+    paddingTop: 0,
     paddingBottom: 6,
   },
 
   tabBarLabel: {
     fontSize: 12,
+    lineHeight: 14,
     fontWeight: '600',
+  },
+
+  tabBarLabelBelow: {
     marginTop: 4,
+    textAlign: 'center',
+  },
+
+  tabBarLabelBeside: {
+    marginStart: 12,
   },
 
   iconIndicator: {
