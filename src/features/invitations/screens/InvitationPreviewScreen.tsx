@@ -156,6 +156,7 @@ const useStyles = makeStyles(colors => ({
     paddingBottom: 88,
   },
 
+  // Arriba de la tarjeta, alineado con sus márgenes.
   statusBar: {
     paddingHorizontal: CONTENT_MARGIN,
     paddingTop: 16,

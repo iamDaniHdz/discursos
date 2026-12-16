@@ -82,10 +82,15 @@ export function StatusChip({
           <Menu.Item
             key={option}
             leadingIcon={STATUS_INFO[option].icon}
-            trailingIcon={isCurrent ? 'check' : undefined}
             title={STATUS_INFO[option].label}
             theme={{colors: {onSurfaceVariant: optionColors.color}}}
-            titleStyle={[styles.menuText, isCurrent && styles.menuTextCurrent]}
+            // El estado actual se marca con el fondo de su color.
+            style={isCurrent && {backgroundColor: optionColors.background}}
+            titleStyle={[
+              styles.menuText,
+              isCurrent && styles.menuTextCurrent,
+              isCurrent && {color: optionColors.color},
+            ]}
             onPress={() => handleSelect(option)}
           />
         );

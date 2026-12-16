@@ -1,9 +1,17 @@
 import type {AppColors} from '../../theme';
 
-/** Avance de una invitación o asignación: por enviar, enviada, confirmada. */
-export type ShareStatus = 'pending' | 'sent' | 'confirmed';
+/**
+ * Avance de una invitación o asignación: por enviar, enviada,
+ * confirmada o cancelada.
+ */
+export type ShareStatus = 'pending' | 'sent' | 'confirmed' | 'cancelled';
 
-export const SHARE_STATUSES: ShareStatus[] = ['pending', 'sent', 'confirmed'];
+export const SHARE_STATUSES: ShareStatus[] = [
+  'pending',
+  'sent',
+  'confirmed',
+  'cancelled',
+];
 
 /** Las invitaciones y asignaciones de versiones anteriores no tienen estado. */
 export function getStatus(item: {status?: unknown}): ShareStatus {
@@ -39,6 +47,11 @@ export const STATUS_INFO: Record<ShareStatus, StatusInfo> = {
     action: 'Marcar como confirmada',
     icon: 'check-circle-outline',
   },
+  cancelled: {
+    label: 'Cancelada',
+    action: 'Marcar como cancelada',
+    icon: 'close-circle-outline',
+  },
 };
 
 export function getStatusColors(
@@ -48,6 +61,8 @@ export function getStatusColors(
   switch (status) {
     case 'confirmed':
       return {color: colors.success, background: colors.successContainer};
+    case 'cancelled':
+      return {color: colors.error, background: colors.errorContainer};
     case 'sent':
       return {color: colors.accent, background: colors.accentContainer};
     default:
