@@ -8,6 +8,7 @@ import {BackupSection} from '../../backup/components/BackupSection';
 import {SettingsLinkRow} from '../components/SettingsLinkRow';
 import {SettingsSwitchRow} from '../components/SettingsSwitchRow';
 import {useSettings} from '../context/SettingsContext';
+import {useDirectory} from '../../directory/context/DirectoryContext';
 import {APP_VERSION, WEEK_DAYS} from '../constants/settings.constants';
 import {formatDisplayTime} from '../../invitations/utils/date.utils';
 
@@ -43,6 +44,7 @@ export function SettingsScreen({
   const styles = useStyles();
   const theme = useTheme();
   const {settings, setDarkMode} = useSettings();
+  const {speakers, groups} = useDirectory();
   const {congregation} = settings;
 
   return (
@@ -70,7 +72,7 @@ export function SettingsScreen({
             description={
               congregation.name
                 ? describeCongregation(congregation)
-                : 'Configúrala para llenar las invitaciones y proponer fechas.'
+                : 'Configúrala para proponer fechas y completar los mensajes.'
             }
             onPress={() => navigation.navigate('CongregationSettings')}
           />
@@ -82,6 +84,19 @@ export function SettingsScreen({
             title="Mensajes para compartir"
             description="El texto que acompaña a las invitaciones y asignaciones."
             onPress={() => navigation.navigate('MessageSettings')}
+          />
+
+          <Divider style={styles.divider} />
+
+          <SettingsLinkRow
+            icon="card-account-details-outline"
+            title="Directorio"
+            description={`${speakers.length} ${
+              speakers.length === 1 ? 'orador' : 'oradores'
+            } · ${groups.length} ${
+              groups.length === 1 ? 'congregación' : 'congregaciones'
+            }`}
+            onPress={() => navigation.navigate('Directory')}
           />
         </Card.Content>
       </Card>

@@ -24,17 +24,21 @@ import type {InvitationDraft} from '../models/invitation.types';
 import {useInvitations} from '../context/InvitationsContext';
 import {useFeedback} from '../../../shared/feedback/FeedbackContext';
 import {useUnsavedChangesGuard} from '../../../shared/hooks/useUnsavedChangesGuard';
-import type {Group} from '../models/group.types';
-import type {Speaker} from '../models/speaker.types';
+import {useDirectory} from '../../directory/context/DirectoryContext';
+import {GroupSuggestions} from '../../directory/components/GroupSuggestions';
+import {
+  findGroups,
+  findSpeakers,
+} from '../../directory/utils/directory.utils';
+import type {
+  DirectoryGroup,
+  DirectorySpeaker,
+} from '../../directory/models/directory.types';
 
 import type {
   InvitationFormScreenProps,
 } from '../../../navigation/navigation.types';
 
-import groupsJson from '../../../data/groups.json';
-import {useSettings} from '../../settings/context/SettingsContext';
-import {getNextMeetingDate} from '../../settings/utils/meeting.utils';
-import speakersJson from '../../../data/speakers.json';
 import speechesJson from '../../../data/speeches.json';
 
 import {
@@ -58,8 +62,6 @@ interface SpeechSuggestion {
 type FormSectionName = 'speech' | 'speaker';
 
 const speeches = speechesJson as SpeechDictionary;
-const speakers = speakersJson as Speaker[];
-const groups = groupsJson as Group[];
 
 const INITIAL_FORM: InvitationDraft = {
   speechNumber: '',
@@ -71,63 +73,6 @@ const INITIAL_FORM: InvitationDraft = {
   speakerCongregation: '',
   speakerContact: '',
 };
-
-/** Congregaciones del directorio cuyo nombre contiene el texto escrito. */
-function findGroups(value: string): Group[] {
-  const normalizedValue = value.trim().toLocaleLowerCase('es-MX');
-
-  if (normalizedValue.length < 2) {
-    return [];
-  }
-
-  return groups
-    .filter(group =>
-      group.name.toLocaleLowerCase('es-MX').includes(normalizedValue),
-    )
-    .slice(0, 5);
-}
-
-interface GroupSuggestionsProps {
-  groups: Group[];
-  onSelect: (group: Group) => void;
-}
-
-/** Lista de congregaciones sugeridas debajo de un campo. */
-function GroupSuggestions({
-  groups: suggestions,
-  onSelect,
-}: GroupSuggestionsProps): React.JSX.Element | null {
-  const styles = useStyles();
-
-  if (suggestions.length === 0) {
-    return null;
-  }
-
-  return (
-    <View style={styles.suggestions}>
-      {suggestions.map((group, index) => (
-        <Pressable
-          key={group.id}
-          style={[
-            styles.suggestionItem,
-            index === suggestions.length - 1 && styles.suggestionItemLast,
-          ]}
-          onPress={() => onSelect(group)}>
-          <Text variant="titleMedium" style={styles.suggestionName}>
-            {group.name}
-          </Text>
-
-          <Text
-            variant="bodySmall"
-            numberOfLines={2}
-            style={styles.suggestionDescription}>
-            {group.address}
-          </Text>
-        </Pressable>
-      ))}
-    </View>
-  );
-}
 
 export function InvitationFormScreen({
   navigation,
@@ -146,7 +91,7 @@ export function InvitationFormScreen({
 
   const {showMessage} = useFeedback();
 
-  const {congregation} = useSettings().settings;
+  const {speakers, groups} = useDirectory();
 
   const editingId = route.params?.invitationId;
   const duplicateFromId = route.params?.duplicateFromId;
@@ -163,13 +108,8 @@ export function InvitationFormScreen({
         ? getInvitation(sourceId)
         : undefined;
 
-      // Una invitación nueva empieza con los datos de mi congregación.
       if (!existing) {
-        return {
-          ...INITIAL_FORM,
-          hostCongregation: congregation.name,
-          speechTime: congregation.weekendTime,
-        };
+        return INITIAL_FORM;
       }
 
       return {
@@ -213,22 +153,19 @@ export function InvitationFormScreen({
     useState<SpeechSuggestion[]>([]);
 
   const [speakerSuggestions, setSpeakerSuggestions] =
-    useState<Speaker[]>([]);
+    useState<DirectorySpeaker[]>([]);
 
   const [groupSuggestions, setGroupSuggestions] =
-    useState<Group[]>([]);
+    useState<DirectoryGroup[]>([]);
 
   const [
     speakerGroupSuggestions,
     setSpeakerGroupSuggestions,
-  ] = useState<Group[]>([]);
+  ] = useState<DirectoryGroup[]>([]);
 
-  // Sin fecha elegida, el calendario abre en la próxima reunión del fin de semana.
   const datePickerValue = form.speechDate
     ? new Date(`${form.speechDate}T12:00:00`)
-    : congregation.weekendDay
-      ? getNextMeetingDate(congregation.weekendDay)
-      : new Date();
+    : new Date();
 
   const timePickerValue = form.speechTime
     ? new Date(`2000-01-01T${form.speechTime}:00`)
@@ -348,11 +285,11 @@ export function InvitationFormScreen({
       value,
     );
 
-    setGroupSuggestions(findGroups(value));
+    setGroupSuggestions(findGroups(groups, value));
   };
 
   const handleGroupSelect = (
-    group: Group,
+    group: DirectoryGroup,
   ): void => {
     updateField(
       'hostCongregation',
@@ -370,11 +307,11 @@ export function InvitationFormScreen({
       value,
     );
 
-    setSpeakerGroupSuggestions(findGroups(value));
+    setSpeakerGroupSuggestions(findGroups(groups, value));
   };
 
   const handleSpeakerGroupSelect = (
-    group: Group,
+    group: DirectoryGroup,
   ): void => {
     updateField(
       'speakerCongregation',
@@ -461,30 +398,11 @@ export function InvitationFormScreen({
       setError('');
     }
 
-    const normalizedValue =
-      value.trim().toLocaleLowerCase('es-MX');
-
-    if (normalizedValue.length < 2) {
-      setSpeakerSuggestions([]);
-
-      return;
-    }
-
-    const matches = speakers
-      .filter(
-        speaker =>
-          speaker.active &&
-          speaker.name
-            .toLocaleLowerCase('es-MX')
-            .includes(normalizedValue),
-      )
-      .slice(0, 5);
-
-    setSpeakerSuggestions(matches);
+    setSpeakerSuggestions(findSpeakers(speakers, value));
   };
 
   const handleSpeakerSelect = (
-    speaker: Speaker,
+    speaker: DirectorySpeaker,
   ): void => {
     setForm(previous => ({
       ...previous,
