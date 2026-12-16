@@ -253,26 +253,6 @@ export function CongregationSettingsScreen({
         <FormSection title="Reuniones">
           <View>
             <Text variant="labelLarge" style={styles.label}>
-              Fin de semana
-            </Text>
-            <View style={styles.meetingRow}>
-              <FilterSelect<WeekDay | null>
-                label="Día"
-                placeholder="Sin definir"
-                value={form.weekendDay}
-                options={dayOptions}
-                onChange={value => updateField('weekendDay', value)}
-                style={styles.meetingDay}
-              />
-              <TimeSelect
-                value={form.weekendTime}
-                onPress={() => setTimePicker('weekend')}
-              />
-            </View>
-          </View>
-
-          <View>
-            <Text variant="labelLarge" style={styles.label}>
               Entre semana
             </Text>
             <View style={styles.meetingRow}>
@@ -287,6 +267,26 @@ export function CongregationSettingsScreen({
               <TimeSelect
                 value={form.midweekTime}
                 onPress={() => setTimePicker('midweek')}
+              />
+            </View>
+          </View>
+
+          <View>
+            <Text variant="labelLarge" style={styles.label}>
+              Fin de semana
+            </Text>
+            <View style={styles.meetingRow}>
+              <FilterSelect<WeekDay | null>
+                label="Día"
+                placeholder="Sin definir"
+                value={form.weekendDay}
+                options={dayOptions}
+                onChange={value => updateField('weekendDay', value)}
+                style={styles.meetingDay}
+              />
+              <TimeSelect
+                value={form.weekendTime}
+                onPress={() => setTimePicker('weekend')}
               />
             </View>
           </View>

@@ -23,11 +23,11 @@ function formatMeeting(day: WeekDay | null, time: string): string | null {
   return time ? `${label} ${formatDisplayTime(time)}` : label;
 }
 
-/** "Sábado 7:00 p. m. · Martes 7:00 p. m." */
+/** "Martes 7:00 p. m. · Sábado 7:00 p. m." */
 function describeCongregation(congregation: CongregationSettings): string {
   const meetings = [
-    formatMeeting(congregation.weekendDay, congregation.weekendTime),
     formatMeeting(congregation.midweekDay, congregation.midweekTime),
+    formatMeeting(congregation.weekendDay, congregation.weekendTime),
   ].filter(Boolean);
 
   return meetings.length > 0
