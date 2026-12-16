@@ -6,29 +6,111 @@ import {Card, Divider, Icon, Text, useTheme} from 'react-native-paper';
 
 import {APP_VERSION} from '../constants/settings.constants';
 
-interface InfoRowProps {
+const PRIMARY = '#345995';
+const MUTED = '#5F6170';
+const LABEL = '#7A7A9D';
+
+interface Feature {
   icon: string;
+  title: string;
+  description: string;
+}
+
+const FEATURES: Feature[] = [
+  {
+    icon: 'book-open-variant-outline',
+    title: 'Invitaciones de discursos',
+    description:
+      'Elige el bosquejo, la congregación y el orador, y comparte la invitación como imagen.',
+  },
+  {
+    icon: 'account-multiple-outline',
+    title: 'Asignaciones de la reunión',
+    description:
+      'Organiza las intervenciones por semana y envía a cada publicador y ayudante su asignación.',
+  },
+  {
+    icon: 'home-outline',
+    title: 'Inicio',
+    description:
+      'Los próximos discursos y las asignaciones de la semana de un vistazo.',
+  },
+  {
+    icon: 'cloud-upload-outline',
+    title: 'Respaldo',
+    description:
+      'Exporta tus datos a un archivo y recupéralos en otro teléfono.',
+  },
+];
+
+const PRIVACY_POINTS: Feature[] = [
+  {
+    icon: 'cellphone-lock',
+    title: 'Todo se guarda en tu teléfono',
+    description: 'No necesitas cuenta ni conexión a internet para usarla.',
+  },
+  {
+    icon: 'server-off',
+    title: 'Sin servidores',
+    description:
+      'Tus datos no se envían a ningún lado. Solo salen del teléfono cuando tú compartes una imagen o un respaldo.',
+  },
+];
+
+function ItemRow({icon, title, description}: Feature): React.JSX.Element {
+  return (
+    <View style={styles.itemRow}>
+      <View style={styles.itemIcon}>
+        <Icon source={icon} size={18} color={PRIMARY} />
+      </View>
+
+      <View style={styles.itemContent}>
+        <Text variant="titleSmall" style={styles.itemTitle}>
+          {title}
+        </Text>
+        <Text variant="bodySmall" style={styles.itemDescription}>
+          {description}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+interface InfoRowProps {
   label: string;
   value: string;
 }
 
-function InfoRow({icon, label, value}: InfoRowProps): React.JSX.Element {
-  const theme = useTheme();
-
+function InfoRow({label, value}: InfoRowProps): React.JSX.Element {
   return (
-    <View style={styles.informationRow}>
-      <View style={styles.iconContainer}>
-        <Icon source={icon} size={22} color={theme.colors.primary} />
-      </View>
-
-      <View style={styles.informationContent}>
-        <Text variant="labelLarge" style={styles.informationLabel}>
-          {label}
-        </Text>
-
-        <Text variant="bodyLarge">{value}</Text>
-      </View>
+    <View style={styles.infoRow}>
+      <Text variant="bodyMedium" style={styles.infoLabel}>
+        {label}
+      </Text>
+      <Text variant="bodyMedium" style={styles.infoValue}>
+        {value}
+      </Text>
     </View>
+  );
+}
+
+function SectionCard({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}): React.JSX.Element {
+  return (
+    <>
+      <Text variant="labelMedium" style={styles.sectionTitle}>
+        {title}
+      </Text>
+
+      <Card mode="contained" style={styles.card}>
+        <Card.Content>{children}</Card.Content>
+      </Card>
+    </>
   );
 }
 
@@ -40,72 +122,70 @@ export function AboutScreen(): React.JSX.Element {
       style={[styles.screen, {backgroundColor: theme.colors.background}]}
       contentContainerStyle={styles.container}
       showsVerticalScrollIndicator={false}>
-      <Card mode="contained" style={styles.card}>
-        <Card.Content>
-          <View style={styles.aboutHeader}>
-            <View style={styles.largeIconContainer}>
-              <Icon
-                source="calendar-text-outline"
-                size={32}
-                color={theme.colors.primary}
-              />
-            </View>
+      <View style={styles.hero}>
+        <View style={styles.heroIcon}>
+          <Icon source="calendar-text-outline" size={36} color={PRIMARY} />
+        </View>
 
-            <View style={styles.aboutTitleContainer}>
-              <Text variant="titleLarge" style={styles.aboutTitle}>
-                Discursos
-              </Text>
+        <Text variant="titleLarge" style={styles.heroTitle}>
+          Discursos
+        </Text>
 
-              <Text variant="bodySmall" style={styles.aboutCaption}>
-                Invitaciones digitales
-              </Text>
-            </View>
+        <Text variant="bodySmall" style={styles.heroCaption}>
+          Invitaciones y asignaciones para tu congregación
+        </Text>
+
+        <View style={styles.versionBadge}>
+          <Text variant="labelSmall" style={styles.versionText}>
+            Versión {APP_VERSION}
+          </Text>
+        </View>
+      </View>
+
+      <SectionCard title="QUÉ PUEDES HACER">
+        {FEATURES.map((feature, index) => (
+          <React.Fragment key={feature.title}>
+            {index > 0 ? <Divider style={styles.divider} /> : null}
+            <ItemRow {...feature} />
+          </React.Fragment>
+        ))}
+      </SectionCard>
+
+      <SectionCard title="PRIVACIDAD">
+        {PRIVACY_POINTS.map((point, index) => (
+          <React.Fragment key={point.title}>
+            {index > 0 ? <Divider style={styles.divider} /> : null}
+            <ItemRow {...point} />
+          </React.Fragment>
+        ))}
+      </SectionCard>
+
+      <SectionCard title="APLICACIÓN">
+        <InfoRow label="Nombre" value="Discursos" />
+        <Divider style={styles.divider} />
+        <InfoRow label="Versión" value={APP_VERSION} />
+        <Divider style={styles.divider} />
+        <InfoRow label="Plataforma" value="Android" />
+        <Divider style={styles.divider} />
+        <InfoRow label="Desarrollado con" value="React Native" />
+      </SectionCard>
+
+      <SectionCard title="DESARROLLO">
+        <View style={styles.developerRow}>
+          <View style={styles.itemIcon}>
+            <Icon source="code-tags" size={18} color={PRIMARY} />
           </View>
 
-          <Text variant="bodyMedium" style={styles.description}>
-            Aplicación para crear, visualizar y compartir invitaciones
-            digitales de discursos públicos y asignaciones de la reunión.
-            Permite seleccionar el bosquejo, la congregación anfitriona y los
-            datos del orador de forma rápida y sencilla.
-          </Text>
-        </Card.Content>
-      </Card>
-
-      <Text variant="titleMedium" style={styles.sectionTitle}>
-        Aplicación
-      </Text>
-
-      <Card mode="contained" style={styles.card}>
-        <Card.Content>
-          <InfoRow
-            icon="application-outline"
-            label="Nombre"
-            value="Discursos"
-          />
-
-          <Divider style={styles.divider} />
-
-          <InfoRow
-            icon="information-outline"
-            label="Versión"
-            value={APP_VERSION}
-          />
-        </Card.Content>
-      </Card>
-
-      <Text variant="titleMedium" style={styles.sectionTitle}>
-        Desarrollo
-      </Text>
-
-      <Card mode="contained" style={styles.card}>
-        <Card.Content>
-          <InfoRow
-            icon="code-tags"
-            label="Desarrollado por"
-            value="Daniel Hernández Cauich"
-          />
-        </Card.Content>
-      </Card>
+          <View style={styles.itemContent}>
+            <Text variant="bodySmall" style={styles.developerLabel}>
+              Desarrollado por
+            </Text>
+            <Text variant="titleSmall" style={styles.itemTitle}>
+              Daniel Hernández Cauich
+            </Text>
+          </View>
+        </View>
+      </SectionCard>
 
       <Text variant="bodySmall" style={styles.footerText}>
         Discursos · Versión {APP_VERSION}
@@ -121,15 +201,56 @@ const styles = StyleSheet.create({
 
   container: {
     flexGrow: 1,
-    padding: 24,
+    padding: 20,
     paddingTop: 8,
     paddingBottom: 40,
   },
 
+  hero: {
+    alignItems: 'center',
+    paddingVertical: 16,
+  },
+
+  heroIcon: {
+    width: 64,
+    height: 64,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#DCE8FF',
+  },
+
+  heroTitle: {
+    marginTop: 12,
+    fontWeight: '700',
+  },
+
+  heroCaption: {
+    marginTop: 2,
+    color: MUTED,
+    textAlign: 'center',
+  },
+
+  versionBadge: {
+    marginTop: 10,
+    paddingVertical: 4,
+    paddingHorizontal: 10,
+    borderRadius: 12,
+    backgroundColor: '#EDF1FD',
+  },
+
+  versionText: {
+    color: PRIMARY,
+    fontWeight: '700',
+  },
+
   sectionTitle: {
-    marginTop: 24,
-    marginBottom: 10,
-    fontWeight: '600',
+    marginTop: 20,
+    marginBottom: 8,
+    marginLeft: 4,
+    color: LABEL,
+    fontWeight: '700',
+    letterSpacing: 0.6,
   },
 
   card: {
@@ -137,71 +258,67 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
 
-  informationRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-
-  iconContainer: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#DCE8FF',
-  },
-
-  informationContent: {
-    flex: 1,
-    marginLeft: 14,
-  },
-
-  informationLabel: {
-    marginBottom: 2,
-    opacity: 0.65,
-  },
-
   divider: {
-    marginVertical: 16,
+    marginVertical: 12,
   },
 
-  aboutHeader: {
+  itemRow: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
+    gap: 12,
   },
 
-  largeIconContainer: {
-    width: 58,
-    height: 58,
-    borderRadius: 18,
+  itemIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#DCE8FF',
   },
 
-  aboutTitleContainer: {
+  itemContent: {
     flex: 1,
-    marginLeft: 16,
   },
 
-  aboutTitle: {
+  itemTitle: {
     fontWeight: '700',
   },
 
-  aboutCaption: {
+  itemDescription: {
     marginTop: 2,
-    opacity: 0.65,
+    color: MUTED,
+    lineHeight: 18,
   },
 
-  description: {
-    marginTop: 18,
-    lineHeight: 22,
-    opacity: 0.8,
+  infoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+
+  infoLabel: {
+    color: MUTED,
+  },
+
+  infoValue: {
+    fontWeight: '600',
+  },
+
+  developerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+
+  developerLabel: {
+    color: MUTED,
   },
 
   footerText: {
     marginTop: 28,
     textAlign: 'center',
-    opacity: 0.5,
+    color: LABEL,
   },
 });
