@@ -375,7 +375,7 @@ export function HomeScreen({navigation}: HomeScreenProps): React.JSX.Element {
       {/* PRÓXIMOS DISCURSOS */}
 
       <SectionHeader
-        title="Próximos discursos"
+        title="Próximos discursos públicos"
         actionLabel="Ver todos"
         onAction={() =>
           navigation.navigate('DiscoursesStack', {screen: 'Discourses'})
