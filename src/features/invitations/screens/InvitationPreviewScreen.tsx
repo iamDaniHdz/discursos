@@ -14,6 +14,9 @@ import {buildInvitationMessage} from '../../settings/utils/messages.utils';
 
 import type {InvitationPreviewScreenProps} from '../../../navigation/navigation.types';
 import {makeStyles, useAppTheme, lightTheme} from '../../../theme';
+import {useFeedback} from '../../../shared/feedback/FeedbackContext';
+import {getStatus} from '../../../shared/status/status';
+import {StatusSelector} from '../../../shared/status/StatusSelector';
 
 export function InvitationPreviewScreen({
   navigation,
@@ -22,7 +25,8 @@ export function InvitationPreviewScreen({
   const {colors} = useAppTheme();
   const styles = useStyles();
   const {invitationId} = route.params;
-  const {getInvitation} = useInvitations();
+  const {getInvitation, setInvitationStatus} = useInvitations();
+  const {showMessage} = useFeedback();
   const invitation = getInvitation(invitationId);
   const {settings} = useSettings();
   const {groups} = useDirectory();
@@ -44,17 +48,23 @@ export function InvitationPreviewScreen({
 
       const url = uri.startsWith('file://') ? uri : `file://${uri}`;
 
-      await Share.open({
+      const result = await Share.open({
         url,
         type: 'image/png',
         failOnCancel: false,
         title: 'Invitación de discurso público',
         message: buildInvitationMessage(invitation, settings, groups),
       });
+
+      // Al compartirla, una invitación pendiente pasa a "Enviada".
+      if (result?.success && getStatus(invitation) === 'pending') {
+        await setInvitationStatus(invitation.id, 'sent');
+        showMessage('Invitación marcada como enviada');
+      }
     } catch (error) {
       console.error('Error sharing image:', error);
     }
-  }, [groups, invitation, settings]);
+  }, [groups, invitation, setInvitationStatus, settings, showMessage]);
 
   const handleEdit = useCallback((): void => {
     navigation.navigate('InvitationForm', {invitationId});
@@ -71,6 +81,13 @@ export function InvitationPreviewScreen({
   return (
     <View style={styles.container}>
       <ScrollView contentContainerStyle={styles.content}>
+        <View style={styles.statusBar}>
+          <StatusSelector
+            status={getStatus(invitation)}
+            onChange={status => setInvitationStatus(invitation.id, status)}
+          />
+        </View>
+
         <ViewShot
           ref={viewShotRef}
           style={styles.capture}
@@ -137,6 +154,12 @@ const useStyles = makeStyles(colors => ({
     padding: 0,
     // Espacio para que el botón flotante no tape el final de la tarjeta.
     paddingBottom: 88,
+  },
+
+  // Arriba de la tarjeta, alineado con sus márgenes.
+  statusBar: {
+    paddingHorizontal: CONTENT_MARGIN,
+    paddingTop: 16,
   },
 
   capture: {

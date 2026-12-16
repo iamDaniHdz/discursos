@@ -36,6 +36,8 @@ import type {
 } from '../models/assignment.types';
 import type {AssignmentsScreenProps} from '../../../navigation/navigation.types';
 import {makeStyles, useAppTheme} from '../../../theme';
+import {getStatus, type ShareStatus} from '../../../shared/status/status';
+import {StatusChip} from '../../../shared/status/StatusChip';
 
 /** Colores del menú de cada tarjeta, en la gama azul de la app. */
 const MONTH_NAMES = moment.localeData('es').months();
@@ -189,6 +191,7 @@ interface AssignmentGroupCardProps {
   onEdit: (assignment: SavedAssignment) => void;
   onDuplicate: (assignment: SavedAssignment) => void;
   onDelete: (assignment: SavedAssignment) => void;
+  onStatusChange: (assignment: SavedAssignment, status: ShareStatus) => void;
 }
 
 function AssignmentGroupCard({
@@ -198,6 +201,7 @@ function AssignmentGroupCard({
   onEdit,
   onDuplicate,
   onDelete,
+  onStatusChange,
 }: AssignmentGroupCardProps): React.JSX.Element {
   const {colors} = useAppTheme();
   const menuItemTheme = {colors: {onSurfaceVariant: colors.primary}};
@@ -308,9 +312,16 @@ function AssignmentGroupCard({
               index > 0 && styles.roomBlockDivider,
               pressed && styles.roomBlockPressed,
             ]}>
-            <Text variant="bodyMedium" style={styles.roomLabel}>
-              Sala {assignment.room.toLowerCase()}
-            </Text>
+            <View style={styles.roomHeader}>
+              <Text variant="bodyMedium" style={styles.roomLabel}>
+                Sala {assignment.room.toLowerCase()}
+              </Text>
+
+              <StatusChip
+                status={getStatus(assignment)}
+                onChange={status => onStatusChange(assignment, status)}
+              />
+            </View>
 
             <PersonRow name={assignment.name} />
 
@@ -329,8 +340,13 @@ export function AssignmentsScreen({
   const styles = useStyles();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const {assignments, isLoading, deleteAssignment, restoreAssignment} =
-    useAssignments();
+  const {
+    assignments,
+    isLoading,
+    deleteAssignment,
+    restoreAssignment,
+    setAssignmentStatus,
+  } = useAssignments();
   const {showMessage} = useFeedback();
 
   const todayKey = getTodayKey();
@@ -591,6 +607,9 @@ export function AssignmentsScreen({
               onEdit={handleEdit}
               onDuplicate={handleDuplicate}
               onDelete={handleDelete}
+              onStatusChange={(assignment, status) =>
+                setAssignmentStatus(assignment.id, status)
+              }
             />
           )}
         />
@@ -776,6 +795,13 @@ const useStyles = makeStyles(colors => ({
 
   roomBlockPressed: {
     opacity: 0.6,
+  },
+
+  roomHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
   },
 
   roomLabel: {

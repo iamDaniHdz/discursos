@@ -13,6 +13,9 @@ import { buildAssignmentMessage } from '../../settings/utils/messages.utils';
 
 import type { AssignmentPreviewScreenProps } from '../../../navigation/navigation.types';
 import {makeStyles, useAppTheme, lightTheme} from '../../../theme';
+import { useFeedback } from '../../../shared/feedback/FeedbackContext';
+import { getStatus } from '../../../shared/status/status';
+import { StatusSelector } from '../../../shared/status/StatusSelector';
 
 /** A quién va dirigido el mensaje: la persona asignada o su ayudante. */
 type ShareRecipient = 'main' | 'helper';
@@ -24,7 +27,8 @@ export function AssignmentPreviewScreen({
   const {colors} = useAppTheme();
   const styles = useStyles();
   const { assignmentId } = route.params;
-  const { getAssignment } = useAssignments();
+  const { getAssignment, setAssignmentStatus } = useAssignments();
+  const { showMessage } = useFeedback();
   const assignment = getAssignment(assignmentId);
   const { settings } = useSettings();
 
@@ -46,18 +50,24 @@ export function AssignmentPreviewScreen({
 
         const url = uri.startsWith('file://') ? uri : `file://${uri}`;
 
-        await Share.open({
+        const result = await Share.open({
           url,
           type: 'image/png',
           failOnCancel: false,
           title: 'Asignación',
           message: buildAssignmentMessage(assignment, recipient, settings),
         });
+
+        // Al compartirla, una asignación pendiente pasa a "Enviada".
+        if (result?.success && getStatus(assignment) === 'pending') {
+          await setAssignmentStatus(assignment.id, 'sent');
+          showMessage('Asignación marcada como enviada');
+        }
       } catch (error) {
         console.error('Error sharing image:', error);
       }
     },
-    [assignment, settings],
+    [assignment, setAssignmentStatus, settings, showMessage],
   );
 
   const handleEdit = useCallback((): void => {
@@ -75,6 +85,13 @@ export function AssignmentPreviewScreen({
   return (
     <View style={styles.container}>
       <ScrollView contentContainerStyle={styles.content}>
+        <View style={styles.statusBar}>
+          <StatusSelector
+            status={getStatus(assignment)}
+            onChange={status => setAssignmentStatus(assignment.id, status)}
+          />
+        </View>
+
         <ViewShot
           ref={viewShotRef}
           style={styles.capture}
@@ -164,6 +181,12 @@ const useStyles = makeStyles(colors => ({
     padding: 0,
     // Espacio para que el botón flotante no tape el final de la tarjeta.
     paddingBottom: 88,
+  },
+
+  // Arriba de la tarjeta, alineado con sus márgenes.
+  statusBar: {
+    paddingHorizontal: CONTENT_MARGIN,
+    paddingTop: 16,
   },
 
   capture: {

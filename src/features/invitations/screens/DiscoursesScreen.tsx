@@ -41,6 +41,8 @@ import {
 import type {SavedInvitation} from '../models/invitation.types';
 import type {DiscoursesScreenProps} from '../../../navigation/navigation.types';
 import {makeStyles, useAppTheme, useSegmentedButtonsTheme} from '../../../theme';
+import {getStatus, type ShareStatus} from '../../../shared/status/status';
+import {StatusChip} from '../../../shared/status/StatusChip';
 
 type TimeFilter = 'upcoming' | 'past' | 'all';
 
@@ -208,6 +210,7 @@ interface InvitationListItemProps {
   onEdit: () => void;
   onDuplicate: () => void;
   onDelete: () => void;
+  onStatusChange: (status: ShareStatus) => void;
 }
 
 function InvitationListItem({
@@ -217,6 +220,7 @@ function InvitationListItem({
   onEdit,
   onDuplicate,
   onDelete,
+  onStatusChange,
 }: InvitationListItemProps): React.JSX.Element {
   const {colors} = useAppTheme();
   const menuItemTheme = {colors: {onSurfaceVariant: colors.primary}};
@@ -247,48 +251,55 @@ function InvitationListItem({
             </Text>
           </View>
 
-          <Menu
-            visible={menuVisible}
-            onDismiss={() => setMenuVisible(false)}
-            contentStyle={styles.cardMenu}
-            anchor={
-              <IconButton
-                icon="dots-vertical"
-                size={20}
-                style={styles.menuButton}
-                onPress={() => setMenuVisible(true)}
-                accessibilityLabel="Más opciones"
+          <View style={styles.cardHeaderEnd}>
+            <StatusChip
+              status={getStatus(invitation)}
+              onChange={onStatusChange}
+            />
+
+            <Menu
+              visible={menuVisible}
+              onDismiss={() => setMenuVisible(false)}
+              contentStyle={styles.cardMenu}
+              anchor={
+                <IconButton
+                  icon="dots-vertical"
+                  size={20}
+                  style={styles.menuButton}
+                  onPress={() => setMenuVisible(true)}
+                  accessibilityLabel="Más opciones"
+                />
+              }>
+              <Menu.Item
+                leadingIcon="share-variant-outline"
+                title="Ver y compartir"
+                theme={menuItemTheme}
+                titleStyle={styles.cardMenuText}
+                onPress={closeMenuAnd(onOpen)}
               />
-            }>
-            <Menu.Item
-              leadingIcon="share-variant-outline"
-              title="Ver y compartir"
-              theme={menuItemTheme}
-              titleStyle={styles.cardMenuText}
-              onPress={closeMenuAnd(onOpen)}
-            />
-            <Menu.Item
-              leadingIcon="pencil-outline"
-              title="Editar"
-              theme={menuItemTheme}
-              titleStyle={styles.cardMenuText}
-              onPress={closeMenuAnd(onEdit)}
-            />
-            <Menu.Item
-              leadingIcon="content-copy"
-              title="Duplicar"
-              theme={menuItemTheme}
-              titleStyle={styles.cardMenuText}
-              onPress={closeMenuAnd(onDuplicate)}
-            />
-            <Menu.Item
-              leadingIcon="delete-outline"
-              title="Eliminar"
-              theme={{colors: {onSurfaceVariant: theme.colors.error}}}
-              titleStyle={{color: theme.colors.error}}
-              onPress={closeMenuAnd(onDelete)}
-            />
-          </Menu>
+              <Menu.Item
+                leadingIcon="pencil-outline"
+                title="Editar"
+                theme={menuItemTheme}
+                titleStyle={styles.cardMenuText}
+                onPress={closeMenuAnd(onEdit)}
+              />
+              <Menu.Item
+                leadingIcon="content-copy"
+                title="Duplicar"
+                theme={menuItemTheme}
+                titleStyle={styles.cardMenuText}
+                onPress={closeMenuAnd(onDuplicate)}
+              />
+              <Menu.Item
+                leadingIcon="delete-outline"
+                title="Eliminar"
+                theme={{colors: {onSurfaceVariant: theme.colors.error}}}
+                titleStyle={{color: theme.colors.error}}
+                onPress={closeMenuAnd(onDelete)}
+              />
+            </Menu>
+          </View>
         </View>
 
         <Text variant="titleMedium" style={styles.topic} numberOfLines={2}>
@@ -341,8 +352,13 @@ export function DiscoursesScreen({
   const styles = useStyles();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const {invitations, isLoading, deleteInvitation, restoreInvitation} =
-    useInvitations();
+  const {
+    invitations,
+    isLoading,
+    deleteInvitation,
+    restoreInvitation,
+    setInvitationStatus,
+  } = useInvitations();
   const {showMessage} = useFeedback();
 
   const todayKey = getTodayKey();
@@ -655,6 +671,7 @@ export function DiscoursesScreen({
               onEdit={() => handleEdit(item)}
               onDuplicate={() => handleDuplicate(item)}
               onDelete={() => handleDelete(item)}
+              onStatusChange={status => setInvitationStatus(item.id, status)}
             />
           )}
         />
@@ -831,6 +848,12 @@ const useStyles = makeStyles(colors => ({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+  },
+
+  cardHeaderEnd: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
   },
 
   badge: {

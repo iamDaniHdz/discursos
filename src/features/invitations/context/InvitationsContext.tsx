@@ -13,6 +13,8 @@ import type {
   SavedInvitation,
 } from '../models/invitation.types';
 
+import type {ShareStatus} from '../../../shared/status/status';
+
 import {
   createInvitationId,
   loadInvitations,
@@ -28,6 +30,8 @@ interface InvitationsContextValue {
     id: string,
     draft: InvitationDraft,
   ) => Promise<SavedInvitation | undefined>;
+  /** Cambia el estado (pendiente, enviada, confirmada). */
+  setInvitationStatus: (id: string, status: ShareStatus) => Promise<void>;
   deleteInvitation: (id: string) => Promise<void>;
   /** Vuelve a agregar un elemento eliminado (para "Deshacer"). */
   restoreInvitation: (item: SavedInvitation) => Promise<void>;
@@ -101,6 +105,7 @@ export function InvitationsProvider({
       const invitation: SavedInvitation = {
         ...draft,
         id: createInvitationId(),
+        status: 'pending',
         createdAt: now,
         updatedAt: now,
       };
@@ -134,6 +139,19 @@ export function InvitationsProvider({
       );
 
       return updated;
+    },
+    [commit],
+  );
+
+  const setInvitationStatus = useCallback(
+    async (id: string, status: ShareStatus): Promise<void> => {
+      await commit(
+        invitationsRef.current.map(item =>
+          item.id === id
+            ? {...item, status, updatedAt: new Date().toISOString()}
+            : item,
+        ),
+      );
     },
     [commit],
   );
@@ -190,6 +208,7 @@ export function InvitationsProvider({
       getInvitation,
       createInvitation,
       updateInvitation,
+      setInvitationStatus,
       deleteInvitation,
       restoreInvitation,
       mergeInvitations,
@@ -200,6 +219,7 @@ export function InvitationsProvider({
       getInvitation,
       createInvitation,
       updateInvitation,
+      setInvitationStatus,
       deleteInvitation,
       restoreInvitation,
       mergeInvitations,
