@@ -72,6 +72,63 @@ const INITIAL_FORM: InvitationDraft = {
   speakerContact: '',
 };
 
+/** Congregaciones del directorio cuyo nombre contiene el texto escrito. */
+function findGroups(value: string): Group[] {
+  const normalizedValue = value.trim().toLocaleLowerCase('es-MX');
+
+  if (normalizedValue.length < 2) {
+    return [];
+  }
+
+  return groups
+    .filter(group =>
+      group.name.toLocaleLowerCase('es-MX').includes(normalizedValue),
+    )
+    .slice(0, 5);
+}
+
+interface GroupSuggestionsProps {
+  groups: Group[];
+  onSelect: (group: Group) => void;
+}
+
+/** Lista de congregaciones sugeridas debajo de un campo. */
+function GroupSuggestions({
+  groups: suggestions,
+  onSelect,
+}: GroupSuggestionsProps): React.JSX.Element | null {
+  const styles = useStyles();
+
+  if (suggestions.length === 0) {
+    return null;
+  }
+
+  return (
+    <View style={styles.suggestions}>
+      {suggestions.map((group, index) => (
+        <Pressable
+          key={group.id}
+          style={[
+            styles.suggestionItem,
+            index === suggestions.length - 1 && styles.suggestionItemLast,
+          ]}
+          onPress={() => onSelect(group)}>
+          <Text variant="titleMedium" style={styles.suggestionName}>
+            {group.name}
+          </Text>
+
+          <Text
+            variant="bodySmall"
+            numberOfLines={2}
+            style={styles.suggestionDescription}>
+            {group.address}
+          </Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
 export function InvitationFormScreen({
   navigation,
   route,
@@ -160,6 +217,11 @@ export function InvitationFormScreen({
 
   const [groupSuggestions, setGroupSuggestions] =
     useState<Group[]>([]);
+
+  const [
+    speakerGroupSuggestions,
+    setSpeakerGroupSuggestions,
+  ] = useState<Group[]>([]);
 
   // Sin fecha elegida, el calendario abre en la próxima reunión del fin de semana.
   const datePickerValue = form.speechDate
@@ -286,24 +348,7 @@ export function InvitationFormScreen({
       value,
     );
 
-    const normalizedValue =
-      value.trim().toLocaleLowerCase('es-MX');
-
-    if (normalizedValue.length < 2) {
-      setGroupSuggestions([]);
-
-      return;
-    }
-
-    const matches = groups
-      .filter(group =>
-        group.name
-          .toLocaleLowerCase('es-MX')
-          .includes(normalizedValue),
-      )
-      .slice(0, 5);
-
-    setGroupSuggestions(matches);
+    setGroupSuggestions(findGroups(value));
   };
 
   const handleGroupSelect = (
@@ -315,6 +360,28 @@ export function InvitationFormScreen({
     );
 
     setGroupSuggestions([]);
+  };
+
+  const handleSpeakerGroupChange = (
+    value: string,
+  ): void => {
+    updateField(
+      'speakerCongregation',
+      value,
+    );
+
+    setSpeakerGroupSuggestions(findGroups(value));
+  };
+
+  const handleSpeakerGroupSelect = (
+    group: Group,
+  ): void => {
+    updateField(
+      'speakerCongregation',
+      group.name,
+    );
+
+    setSpeakerGroupSuggestions([]);
   };
 
   const handleSpeechChange = (
@@ -388,6 +455,8 @@ export function InvitationFormScreen({
       speakerContact: '',
     }));
 
+    setSpeakerGroupSuggestions([]);
+
     if (error) {
       setError('');
     }
@@ -426,6 +495,7 @@ export function InvitationFormScreen({
     }));
 
     setSpeakerSuggestions([]);
+    setSpeakerGroupSuggestions([]);
     setError('');
   };
 
@@ -447,6 +517,7 @@ export function InvitationFormScreen({
   const handlePreviousSection = (): void => {
     setError('');
     setSpeakerSuggestions([]);
+    setSpeakerGroupSuggestions([]);
     setActiveSection('speech');
   };
 
@@ -472,6 +543,7 @@ export function InvitationFormScreen({
     setGroupSuggestions([]);
     setSpeechSuggestions([]);
     setSpeakerSuggestions([]);
+    setSpeakerGroupSuggestions([]);
     setActiveSection(value);
   };
 
@@ -681,57 +753,10 @@ export function InvitationFormScreen({
                 leftIcon="account-group-outline"
               />
 
-              {groupSuggestions.length > 0 ? (
-                <View
-                  style={[
-                    styles.suggestions,
-                    {
-                      backgroundColor:
-                        theme.colors.surface,
-                    },
-                  ]}>
-                  {groupSuggestions.map(
-                    (group, index) => {
-                      const isLast =
-                        index ===
-                        groupSuggestions.length -
-                          1;
-
-                      return (
-                        <Pressable
-                          key={group.id}
-                          style={[
-                            styles.suggestionItem,
-                            isLast &&
-                              styles.suggestionItemLast,
-                          ]}
-                          onPress={() =>
-                            handleGroupSelect(
-                              group,
-                            )
-                          }>
-                          <Text
-                            variant="titleMedium"
-                            style={
-                              styles.suggestionName
-                            }>
-                            {group.name}
-                          </Text>
-
-                          <Text
-                            variant="bodySmall"
-                            numberOfLines={2}
-                            style={
-                              styles.suggestionDescription
-                            }>
-                            {group.address}
-                          </Text>
-                        </Pressable>
-                      );
-                    },
-                  )}
-                </View>
-              ) : null}
+              <GroupSuggestions
+                groups={groupSuggestions}
+                onSelect={handleGroupSelect}
+              />
 
               <InvitationTextInput
                 externalLabel="Número de bosquejo"
@@ -922,13 +947,15 @@ export function InvitationFormScreen({
                 value={
                   form.speakerCongregation
                 }
-                onChangeText={value =>
-                  updateField(
-                    'speakerCongregation',
-                    value,
-                  )
+                onChangeText={
+                  handleSpeakerGroupChange
                 }
                 leftIcon="account-group-outline"
+              />
+
+              <GroupSuggestions
+                groups={speakerGroupSuggestions}
+                onSelect={handleSpeakerGroupSelect}
               />
 
               <InvitationTextInput
@@ -1042,6 +1069,7 @@ const useStyles = makeStyles(colors => ({
     borderWidth: 1,
     borderColor: colors.borderSubtle,
     overflow: 'hidden',
+    backgroundColor: colors.surface,
   },
 
   suggestionItem: {
