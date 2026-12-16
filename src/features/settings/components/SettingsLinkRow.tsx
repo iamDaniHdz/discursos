@@ -1,11 +1,9 @@
 import React from 'react';
 
-import {Pressable, StyleSheet, View} from 'react-native';
+import {Pressable, View} from 'react-native';
 
 import {Icon, Text} from 'react-native-paper';
-
-const PRIMARY = '#345995';
-const MUTED = '#5F6170';
+import {makeStyles, useAppTheme} from '../../../theme';
 
 interface SettingsLinkRowProps {
   icon: string;
@@ -21,13 +19,15 @@ export function SettingsLinkRow({
   description,
   onPress,
 }: SettingsLinkRowProps): React.JSX.Element {
+  const {colors} = useAppTheme();
+  const styles = useStyles();
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       style={({pressed}) => [styles.row, pressed && styles.pressed]}>
       <View style={styles.iconContainer}>
-        <Icon source={icon} size={22} color={PRIMARY} />
+        <Icon source={icon} size={22} color={colors.primary} />
       </View>
 
       <View style={styles.content}>
@@ -42,12 +42,12 @@ export function SettingsLinkRow({
         ) : null}
       </View>
 
-      <Icon source="chevron-right" size={22} color={MUTED} />
+      <Icon source="chevron-right" size={22} color={colors.onSurfaceVariant} />
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(colors => ({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -64,7 +64,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#DCE8FF',
+    backgroundColor: colors.primarySoft,
   },
 
   content: {
@@ -77,7 +77,7 @@ const styles = StyleSheet.create({
 
   description: {
     marginTop: 2,
-    color: MUTED,
+    color: colors.onSurfaceVariant,
     lineHeight: 18,
   },
-});
+}));

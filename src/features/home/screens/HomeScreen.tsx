@@ -24,12 +24,9 @@ import type {
   SavedAssignment,
 } from '../../assignments/models/assignment.types';
 import type {HomeScreenProps} from '../../../navigation/navigation.types';
+import {makeStyles, useAppTheme} from '../../../theme';
 
 type IconName = React.ComponentProps<typeof MaterialDesignIcons>['name'];
-
-const PRIMARY = '#345995';
-const ACCENT = '#1849DC';
-const MUTED = '#5F6170';
 
 /** Cuántos discursos próximos se muestran en el Inicio. */
 const UPCOMING_LIMIT = 3;
@@ -102,6 +99,8 @@ function SectionHeader({
   actionLabel,
   onAction,
 }: SectionHeaderProps): React.JSX.Element {
+  const {colors} = useAppTheme();
+  const styles = useStyles();
   return (
     <View style={styles.sectionHeader}>
       <Text variant="titleMedium" style={styles.sectionTitle}>
@@ -117,7 +116,7 @@ function SectionHeader({
           <Text variant="labelLarge" style={styles.sectionActionText}>
             {actionLabel}
           </Text>
-          <MaterialDesignIcons name="chevron-right" size={18} color={PRIMARY} />
+          <MaterialDesignIcons name="chevron-right" size={18} color={colors.primary} />
         </Pressable>
       ) : null}
     </View>
@@ -135,11 +134,13 @@ function QuickAction({
   label,
   onPress,
 }: QuickActionProps): React.JSX.Element {
+  const {colors} = useAppTheme();
+  const styles = useStyles();
   return (
     <Card mode="contained" style={styles.quickAction} onPress={onPress}>
       <Card.Content style={styles.quickActionContent}>
         <View style={styles.quickActionIcon}>
-          <MaterialDesignIcons name={icon} size={24} color="#FFFFFF" />
+          <MaterialDesignIcons name={icon} size={24} color={colors.onHero} />
         </View>
         <Text variant="titleSmall" style={styles.quickActionLabel}>
           {label}
@@ -155,9 +156,11 @@ interface EmptyRowProps {
 }
 
 function EmptyRow({icon, text}: EmptyRowProps): React.JSX.Element {
+  const {colors} = useAppTheme();
+  const styles = useStyles();
   return (
     <View style={styles.emptyRow}>
-      <MaterialDesignIcons name={icon} size={22} color={MUTED} />
+      <MaterialDesignIcons name={icon} size={22} color={colors.onSurfaceVariant} />
       <Text variant="bodyMedium" style={styles.emptyRowText}>
         {text}
       </Text>
@@ -176,6 +179,8 @@ function UpcomingDiscourseRow({
   isLast,
   onPress,
 }: UpcomingDiscourseRowProps): React.JSX.Element {
+  const {colors} = useAppTheme();
+  const styles = useStyles();
   const date = moment(invitation.speechDate).locale('es');
 
   return (
@@ -206,7 +211,7 @@ function UpcomingDiscourseRow({
         </Text>
       </View>
 
-      <MaterialDesignIcons name="chevron-right" size={22} color={MUTED} />
+      <MaterialDesignIcons name="chevron-right" size={22} color={colors.onSurfaceVariant} />
     </Pressable>
   );
 }
@@ -222,6 +227,8 @@ function WeekAssignmentRow({
   isLast,
   onOpen,
 }: WeekAssignmentRowProps): React.JSX.Element {
+  const {colors} = useAppTheme();
+  const styles = useStyles();
   return (
     <View style={[styles.weekGroup, !isLast && styles.listRowDivider]}>
       <Text variant="titleSmall" style={styles.rowTitle}>
@@ -250,7 +257,7 @@ function WeekAssignmentRow({
               : assignment.name}
           </Text>
 
-          <MaterialDesignIcons name="chevron-right" size={20} color={MUTED} />
+          <MaterialDesignIcons name="chevron-right" size={20} color={colors.onSurfaceVariant} />
         </Pressable>
       ))}
     </View>
@@ -260,6 +267,7 @@ function WeekAssignmentRow({
 /* ---------- Pantalla ---------- */
 
 export function HomeScreen({navigation}: HomeScreenProps): React.JSX.Element {
+  const styles = useStyles();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const {invitations} = useInvitations();
@@ -403,7 +411,7 @@ export function HomeScreen({navigation}: HomeScreenProps): React.JSX.Element {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(colors => ({
   screen: {
     flex: 1,
   },
@@ -419,7 +427,7 @@ const styles = StyleSheet.create({
 
   today: {
     marginTop: 2,
-    color: MUTED,
+    color: colors.onSurfaceVariant,
   },
 
   quickActions: {
@@ -431,7 +439,7 @@ const styles = StyleSheet.create({
   quickAction: {
     flex: 1,
     borderRadius: 20,
-    backgroundColor: PRIMARY,
+    backgroundColor: colors.hero,
   },
 
   quickActionContent: {
@@ -450,7 +458,7 @@ const styles = StyleSheet.create({
   },
 
   quickActionLabel: {
-    color: '#FFFFFF',
+    color: colors.onHero,
     fontWeight: '700',
   },
 
@@ -467,7 +475,7 @@ const styles = StyleSheet.create({
   },
 
   sectionSubtitle: {
-    color: MUTED,
+    color: colors.onSurfaceVariant,
     marginTop: -6,
     marginBottom: 10,
   },
@@ -478,13 +486,13 @@ const styles = StyleSheet.create({
   },
 
   sectionActionText: {
-    color: PRIMARY,
+    color: colors.primary,
     fontWeight: '600',
   },
 
   panel: {
     borderRadius: 20,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.surface,
     paddingHorizontal: 16,
   },
 
@@ -497,7 +505,7 @@ const styles = StyleSheet.create({
 
   listRowDivider: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: '#D6DDEF',
+    borderBottomColor: colors.outlineVariant,
   },
 
   listRowContent: {
@@ -513,7 +521,7 @@ const styles = StyleSheet.create({
     width: 52,
     height: 56,
     borderRadius: 14,
-    backgroundColor: '#EDF1FD',
+    backgroundColor: colors.primarySofter,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -521,14 +529,14 @@ const styles = StyleSheet.create({
   dateDay: {
     fontSize: 20,
     fontWeight: '700',
-    color: ACCENT,
+    color: colors.accent,
     lineHeight: 24,
   },
 
   dateMonth: {
     fontSize: 11,
     fontWeight: '700',
-    color: ACCENT,
+    color: colors.accent,
     letterSpacing: 0.5,
   },
 
@@ -537,7 +545,7 @@ const styles = StyleSheet.create({
   },
 
   rowSubtitle: {
-    color: MUTED,
+    color: colors.onSurfaceVariant,
   },
 
   weekGroup: {
@@ -558,18 +566,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 12,
-    backgroundColor: '#DAE2FB',
+    backgroundColor: colors.accentContainer,
   },
 
   roomTagText: {
     fontSize: 11,
     fontWeight: '700',
-    color: ACCENT,
+    color: colors.accent,
   },
 
   weekPersonText: {
     flex: 1,
-    color: '#1A1B20',
+    color: colors.onSurface,
   },
 
   emptyRow: {
@@ -580,6 +588,6 @@ const styles = StyleSheet.create({
   },
 
   emptyRowText: {
-    color: MUTED,
+    color: colors.onSurfaceVariant,
   },
-});
+}));

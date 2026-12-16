@@ -1,6 +1,7 @@
 import { HelperText, Text, TextInput, useTheme } from 'react-native-paper';
 import type { ComponentProps } from 'react';
-import { StyleSheet, View, StyleProp, TextStyle, ViewStyle} from 'react-native';
+import { View, StyleProp, TextStyle, ViewStyle} from 'react-native';
+import {makeStyles, useAppTheme} from '../../../theme';
 interface InvitationTextInputProps {
   value: string;
   onChangeText: (value: string) => void;
@@ -38,6 +39,8 @@ export function InvitationTextInput({
   inputStyle,
   contentStyle,
 }: InvitationTextInputProps): React.JSX.Element {
+  const {colors} = useAppTheme();
+  const styles = useStyles();
   const theme = useTheme();
   return (
     <View>
@@ -52,7 +55,7 @@ export function InvitationTextInput({
         value={value}
         label={label}
         placeholder={placeholder}
-        placeholderTextColor={'#97A4AF'}
+        placeholderTextColor={colors.placeholder}
         onChangeText={onChangeText}
         left={
           leftIcon ? (
@@ -85,7 +88,7 @@ export function InvitationTextInput({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(colors => ({
   label: {
     marginBottom: 4,
     
@@ -101,6 +104,6 @@ const styles = StyleSheet.create({
   input: {
     borderWidth: 1,
     borderRadius: 10,
-    backgroundColor: '#FFF'
+    backgroundColor: colors.surface
   },
-});
+}));

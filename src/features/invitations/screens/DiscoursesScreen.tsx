@@ -1,6 +1,6 @@
 import React, {useMemo, useState} from 'react';
 
-import {SectionList, StyleSheet, View} from 'react-native';
+import {SectionList, View} from 'react-native';
 
 import {
   ActivityIndicator,
@@ -40,6 +40,7 @@ import {
 
 import type {SavedInvitation} from '../models/invitation.types';
 import type {DiscoursesScreenProps} from '../../../navigation/navigation.types';
+import {makeStyles, useAppTheme, useSegmentedButtonsTheme} from '../../../theme';
 
 type TimeFilter = 'upcoming' | 'past' | 'all';
 
@@ -76,15 +77,6 @@ const TIME_FILTER_BUTTONS = [
   {value: 'past', label: 'Pasados'},
   {value: 'all', label: 'Todo'},
 ];
-
-/** Colores del filtro de tiempo, iguales a los del formulario. */
-const SEGMENTED_THEME = {
-  colors: {
-    outline: '#D6DDEF',
-    secondaryContainer: '#DCE8FF',
-    onSecondaryContainer: '#1D4ED8',
-  },
-};
 
 function matchesTimeFilter(
   invitation: SavedInvitation,
@@ -209,8 +201,6 @@ function buildSections(
 }
 
 /** Colores del menú de cada tarjeta, en la gama azul de la app. */
-const MENU_ITEM_THEME = {colors: {onSurfaceVariant: '#345995'}};
-
 interface InvitationListItemProps {
   invitation: SavedInvitation;
   isPast: boolean;
@@ -228,6 +218,9 @@ function InvitationListItem({
   onDuplicate,
   onDelete,
 }: InvitationListItemProps): React.JSX.Element {
+  const {colors} = useAppTheme();
+  const menuItemTheme = {colors: {onSurfaceVariant: colors.primary}};
+  const styles = useStyles();
   const theme = useTheme();
   const [menuVisible, setMenuVisible] = useState(false);
 
@@ -247,7 +240,7 @@ function InvitationListItem({
             <MaterialDesignIcons
               name="book-open-variant"
               size={16}
-              color="#1849DC"
+              color={colors.accent}
             />
             <Text style={styles.badgeText}>
               Bosquejo {invitation.speechNumber}
@@ -270,21 +263,21 @@ function InvitationListItem({
             <Menu.Item
               leadingIcon="share-variant-outline"
               title="Ver y compartir"
-              theme={MENU_ITEM_THEME}
+              theme={menuItemTheme}
               titleStyle={styles.cardMenuText}
               onPress={closeMenuAnd(onOpen)}
             />
             <Menu.Item
               leadingIcon="pencil-outline"
               title="Editar"
-              theme={MENU_ITEM_THEME}
+              theme={menuItemTheme}
               titleStyle={styles.cardMenuText}
               onPress={closeMenuAnd(onEdit)}
             />
             <Menu.Item
               leadingIcon="content-copy"
               title="Duplicar"
-              theme={MENU_ITEM_THEME}
+              theme={menuItemTheme}
               titleStyle={styles.cardMenuText}
               onPress={closeMenuAnd(onDuplicate)}
             />
@@ -343,6 +336,9 @@ function InvitationListItem({
 export function DiscoursesScreen({
   navigation,
 }: DiscoursesScreenProps): React.JSX.Element {
+  const {colors} = useAppTheme();
+  const segmentedTheme = useSegmentedButtonsTheme();
+  const styles = useStyles();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const {invitations, isLoading, deleteInvitation, restoreInvitation} =
@@ -549,7 +545,7 @@ export function DiscoursesScreen({
                 icon="tune-variant"
                 mode="outlined"
                 size={22}
-                iconColor="#345995"
+                iconColor={colors.primary}
                 style={styles.filtersButton}
                 onPress={() => setFiltersVisible(true)}
                 accessibilityLabel="Filtrar por mes y año"
@@ -566,7 +562,7 @@ export function DiscoursesScreen({
             value={timeFilter}
             onValueChange={value => setTimeFilter(value as TimeFilter)}
             buttons={TIME_FILTER_BUTTONS}
-            theme={SEGMENTED_THEME}
+            theme={segmentedTheme}
             style={styles.timeFilter}
           />
 
@@ -618,7 +614,7 @@ export function DiscoursesScreen({
 
           <Dialog.Actions>
             <Button
-              textColor="#345995"
+              textColor={colors.primary}
               disabled={activeDateFilters === 0}
               onPress={clearDateFilters}>
               Limpiar
@@ -699,7 +695,7 @@ export function DiscoursesScreen({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(colors => ({
   container: {
     flex: 1,
   },
@@ -733,8 +729,8 @@ const styles = StyleSheet.create({
     height: 48,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#C9CCD6',
-    backgroundColor: '#FFFFFF',
+    borderColor: colors.fieldBorder,
+    backgroundColor: colors.surface,
     elevation: 0,
   },
 
@@ -747,15 +743,15 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 12,
-    borderColor: '#C9CCD6',
-    backgroundColor: '#FFFFFF',
+    borderColor: colors.fieldBorder,
+    backgroundColor: colors.surface,
   },
 
   filtersBadge: {
     position: 'absolute',
     top: -4,
     right: -4,
-    backgroundColor: '#345995',
+    backgroundColor: colors.primary,
   },
 
   timeFilter: {
@@ -772,11 +768,11 @@ const styles = StyleSheet.create({
   },
 
   activeFilterChip: {
-    backgroundColor: '#DCE8FF',
+    backgroundColor: colors.primarySoft,
   },
 
   dialog: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.surface,
     borderRadius: 20,
   },
 
@@ -820,7 +816,7 @@ const styles = StyleSheet.create({
   card: {
     marginBottom: 12,
     borderRadius: 20,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.surface,
   },
 
   cardPast: {
@@ -841,26 +837,26 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: '#DAE2FB',
+    backgroundColor: colors.accentContainer,
     paddingVertical: 4,
     paddingHorizontal: 12,
     borderRadius: 16,
   },
 
   badgeText: {
-    color: '#1849DC',
+    color: colors.accent,
     fontWeight: '700',
     fontSize: 12,
     letterSpacing: 0.5,
   },
 
   cardMenu: {
-    backgroundColor: '#EDF1FD',
+    backgroundColor: colors.primarySofter,
     borderRadius: 12,
   },
 
   cardMenuText: {
-    color: '#1A1B20',
+    color: colors.onSurface,
   },
 
   menuButton: {
@@ -881,7 +877,7 @@ const styles = StyleSheet.create({
 
   metaText: {
     flex: 1,
-    color: '#5F6170',
+    color: colors.onSurfaceVariant,
   },
 
   emptyState: {
@@ -910,7 +906,7 @@ const styles = StyleSheet.create({
 
   dialogEmphasis: {
     fontWeight: '700',
-    color: '#1A1B20',
+    color: colors.onSurface,
   },
 
   fab: {
@@ -918,4 +914,4 @@ const styles = StyleSheet.create({
     right: 16,
     bottom: 16,
   },
-});
+}));

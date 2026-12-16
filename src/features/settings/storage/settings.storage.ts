@@ -19,6 +19,10 @@ function withDefaults(stored: Partial<AppSettings> | null): AppSettings {
       ...DEFAULT_SETTINGS.messages,
       ...(stored?.messages ?? {}),
     },
+    appearance: {
+      ...DEFAULT_SETTINGS.appearance,
+      ...(stored?.appearance ?? {}),
+    },
   };
 }
 

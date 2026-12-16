@@ -1,6 +1,6 @@
 import React, {useState} from 'react';
 
-import {ScrollView, StyleSheet, View} from 'react-native';
+import {ScrollView, View} from 'react-native';
 
 import DateTimePicker from '@react-native-community/datetimepicker';
 
@@ -31,15 +31,7 @@ import type {
   AssignmentRoom,
 } from '../models/assignment.types';
 import type {AssignmentFormScreenProps} from '../../../navigation/navigation.types';
-
-/** Mismos colores que los botones segmentados del formulario de invitación. */
-const SEGMENTED_THEME = {
-  colors: {
-    outline: '#D6DDEF',
-    secondaryContainer: '#DCE8FF',
-    onSecondaryContainer: '#1D4ED8',
-  },
-};
+import {makeStyles, useSegmentedButtonsTheme} from '../../../theme';
 
 function formatDate(date: Date): string {
   const year = date.getFullYear();
@@ -53,6 +45,8 @@ export function AssignmentFormScreen({
   navigation,
   route,
 }: AssignmentFormScreenProps): React.JSX.Element {
+  const segmentedTheme = useSegmentedButtonsTheme();
+  const styles = useStyles();
   const theme = useTheme();
 
   const {getAssignment, createAssignment, updateAssignment} =
@@ -309,7 +303,7 @@ export function AssignmentFormScreen({
                       ? 'home-outline'
                       : 'home-variant-outline',
                 }))}
-                theme={SEGMENTED_THEME}
+                theme={segmentedTheme}
               />
             </View>
           ) : null}
@@ -357,7 +351,7 @@ export function AssignmentFormScreen({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(() => ({
   screen: {
     flex: 1,
   },
@@ -405,4 +399,4 @@ const styles = StyleSheet.create({
   primaryButtonContent: {
     minHeight: 48,
   },
-});
+}));

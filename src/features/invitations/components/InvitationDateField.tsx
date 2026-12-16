@@ -2,7 +2,6 @@ import React from 'react';
 
 import {
   Pressable,
-  StyleSheet,
   View,
 } from 'react-native';
 
@@ -12,6 +11,7 @@ import {
   TextInput,
   useTheme,
 } from 'react-native-paper';
+import {makeStyles, useAppTheme} from '../../../theme';
 
 interface InvitationDateFieldProps {
   value: string;
@@ -28,6 +28,8 @@ export function InvitationDateField({
   error,
   externalLabel,
 }: InvitationDateFieldProps): React.JSX.Element {
+  const {colors} = useAppTheme();
+  const styles = useStyles();
   const theme = useTheme();
 
   return (
@@ -44,7 +46,7 @@ export function InvitationDateField({
         <TextInput
           mode="outlined"
           placeholder={placeholder}
-          placeholderTextColor={'#97A4AF'}
+          placeholderTextColor={colors.placeholder}
           value={value}
           editable={false}
           pointerEvents="none"
@@ -74,7 +76,7 @@ export function InvitationDateField({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(colors => ({
   label: {
     marginBottom: 4,
   },
@@ -82,6 +84,6 @@ const styles = StyleSheet.create({
   input: {
     borderWidth: 1,
     borderRadius: 10,
-    backgroundColor: '#FFF',
+    backgroundColor: colors.surface,
   },
-});
+}));

@@ -1,8 +1,8 @@
 import React, { useCallback, useRef, useState } from 'react';
 import ViewShot from 'react-native-view-shot';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
-import { FAB, Text } from 'react-native-paper';
+import { FAB, Text, ThemeProvider } from 'react-native-paper';
 
 import Share from 'react-native-share';
 
@@ -12,17 +12,17 @@ import { useSettings } from '../../settings/context/SettingsContext';
 import { buildAssignmentMessage } from '../../settings/utils/messages.utils';
 
 import type { AssignmentPreviewScreenProps } from '../../../navigation/navigation.types';
+import {makeStyles, useAppTheme, lightTheme} from '../../../theme';
 
 /** A quién va dirigido el mensaje: la persona asignada o su ayudante. */
 type ShareRecipient = 'main' | 'helper';
-
-const PRIMARY_COLOR = '#345995';
-const ACTION_BACKGROUND = '#EDF1FD';
 
 export function AssignmentPreviewScreen({
   navigation,
   route,
 }: AssignmentPreviewScreenProps): React.JSX.Element {
+  const {colors} = useAppTheme();
+  const styles = useStyles();
   const { assignmentId } = route.params;
   const { getAssignment } = useAssignments();
   const assignment = getAssignment(assignmentId);
@@ -84,7 +84,10 @@ export function AssignmentPreviewScreen({
             result: 'tmpfile',
           }}
         >
-          <AssignmentCard assignment={assignment} />
+          {/* La imagen que se comparte siempre va en modo claro. */}
+          <ThemeProvider theme={lightTheme}>
+            <AssignmentCard assignment={assignment} />
+          </ThemeProvider>
         </ViewShot>
       </ScrollView>
 
@@ -93,16 +96,16 @@ export function AssignmentPreviewScreen({
         open={actionsOpen}
         visible
         icon={actionsOpen ? 'close' : 'dots-vertical'}
-        color="#FFFFFF"
+        color={colors.onPrimary}
         fabStyle={styles.fab}
-        backdropColor="rgba(249, 249, 255, 0.85)"
+        backdropColor={colors.backdrop}
         onStateChange={({ open }) => setActionsOpen(open)}
         accessibilityLabel="Opciones de la asignación"
         actions={[
           {
             icon: 'pencil-outline',
             label: 'Editar',
-            color: PRIMARY_COLOR,
+            color: colors.primary,
             style: styles.action,
             onPress: handleEdit,
             accessibilityLabel: 'Editar asignación',
@@ -113,7 +116,7 @@ export function AssignmentPreviewScreen({
                 {
                   icon: 'share-variant',
                   label: 'Compartir principal',
-                  color: PRIMARY_COLOR,
+                  color: colors.primary,
                   style: styles.action,
                   onPress: () => handleShare('main'),
                   accessibilityLabel: `Compartir con ${assignment.name}`,
@@ -121,7 +124,7 @@ export function AssignmentPreviewScreen({
                 {
                   icon: 'share-variant-outline',
                   label: 'Compartir ayudante',
-                  color: PRIMARY_COLOR,
+                  color: colors.primary,
                   style: styles.action,
                   onPress: () => handleShare('helper'),
                   accessibilityLabel: `Compartir con ${assignment.helper}`,
@@ -131,7 +134,7 @@ export function AssignmentPreviewScreen({
                 {
                   icon: 'share-variant',
                   label: 'Compartir',
-                  color: PRIMARY_COLOR,
+                  color: colors.primary,
                   style: styles.action,
                   onPress: () => handleShare('main'),
                   accessibilityLabel: 'Compartir asignación',
@@ -145,11 +148,11 @@ export function AssignmentPreviewScreen({
 
 const CONTENT_MARGIN = 28;
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(colors => ({
   container: {
     flex: 1,
     // Mismo fondo que la imagen capturada para que no se note el borde.
-    backgroundColor: '#F9F9FF',
+    backgroundColor: colors.background,
   },
 
   notFound: {
@@ -164,15 +167,15 @@ const styles = StyleSheet.create({
   },
 
   capture: {
-    backgroundColor: '#F9F9FF',
+    backgroundColor: colors.background,
     padding: CONTENT_MARGIN,
   },
 
   fab: {
-    backgroundColor: PRIMARY_COLOR,
+    backgroundColor: colors.primary,
   },
 
   action: {
-    backgroundColor: ACTION_BACKGROUND,
+    backgroundColor: colors.primarySofter,
   },
-});
+}));

@@ -35,10 +35,9 @@ import type {
   SavedAssignment,
 } from '../models/assignment.types';
 import type {AssignmentsScreenProps} from '../../../navigation/navigation.types';
+import {makeStyles, useAppTheme} from '../../../theme';
 
 /** Colores del menú de cada tarjeta, en la gama azul de la app. */
-const MENU_ITEM_THEME = {colors: {onSurfaceVariant: '#345995'}};
-
 const MONTH_NAMES = moment.localeData('es').months();
 
 const MONTH_KEYS = MONTH_NAMES.map((_, index) =>
@@ -169,10 +168,12 @@ interface PersonRowProps {
 }
 
 function PersonRow({name}: PersonRowProps): React.JSX.Element {
+  const {colors} = useAppTheme();
+  const styles = useStyles();
   return (
     <View style={styles.personRow}>
       <View style={styles.personIcon}>
-        <MaterialDesignIcons name="account-outline" size={20} color="#5F6170" />
+        <MaterialDesignIcons name="account-outline" size={20} color={colors.onSurfaceVariant} />
       </View>
       <Text variant="bodyLarge" style={styles.personName} numberOfLines={1}>
         {name}
@@ -198,6 +199,9 @@ function AssignmentGroupCard({
   onDuplicate,
   onDelete,
 }: AssignmentGroupCardProps): React.JSX.Element {
+  const {colors} = useAppTheme();
+  const menuItemTheme = {colors: {onSurfaceVariant: colors.primary}};
+  const styles = useStyles();
   const theme = useTheme();
   const [menuVisible, setMenuVisible] = useState(false);
 
@@ -225,7 +229,7 @@ function AssignmentGroupCard({
               <MaterialDesignIcons
                 name="book-open-variant"
                 size={16}
-                color="#1849DC"
+                color={colors.accent}
               />
               <Text style={styles.badgeText}>Asignación {group.number}</Text>
             </View>
@@ -251,7 +255,7 @@ function AssignmentGroupCard({
                 key={`open-${assignment.id}`}
                 leadingIcon="share-variant-outline"
                 title={`Ver y compartir ${menuLabel(assignment)}`}
-                theme={MENU_ITEM_THEME}
+                theme={menuItemTheme}
                 titleStyle={styles.cardMenuText}
                 onPress={closeMenuAnd(() => onOpen(assignment))}
               />
@@ -261,7 +265,7 @@ function AssignmentGroupCard({
                 key={`edit-${assignment.id}`}
                 leadingIcon="pencil-outline"
                 title={`Editar ${menuLabel(assignment)}`}
-                theme={MENU_ITEM_THEME}
+                theme={menuItemTheme}
                 titleStyle={styles.cardMenuText}
                 onPress={closeMenuAnd(() => onEdit(assignment))}
               />
@@ -271,7 +275,7 @@ function AssignmentGroupCard({
                 key={`duplicate-${assignment.id}`}
                 leadingIcon="content-copy"
                 title={`Duplicar ${menuLabel(assignment)}`}
-                theme={MENU_ITEM_THEME}
+                theme={menuItemTheme}
                 titleStyle={styles.cardMenuText}
                 onPress={closeMenuAnd(() => onDuplicate(assignment))}
               />
@@ -321,6 +325,8 @@ function AssignmentGroupCard({
 export function AssignmentsScreen({
   navigation,
 }: AssignmentsScreenProps): React.JSX.Element {
+  const {colors} = useAppTheme();
+  const styles = useStyles();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const {assignments, isLoading, deleteAssignment, restoreAssignment} =
@@ -538,7 +544,7 @@ export function AssignmentsScreen({
               icon="calendar-today"
               mode="outlined"
               size={22}
-              iconColor="#345995"
+              iconColor={colors.primary}
               disabled={isOnCurrentWeek}
               style={styles.todayButton}
               onPress={goToCurrentWeek}
@@ -625,7 +631,7 @@ export function AssignmentsScreen({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(colors => ({
   container: {
     flex: 1,
   },
@@ -671,8 +677,8 @@ const styles = StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: 12,
-    borderColor: '#C9CCD6',
-    backgroundColor: '#FFFFFF',
+    borderColor: colors.fieldBorder,
+    backgroundColor: colors.surface,
   },
 
   loader: {
@@ -702,7 +708,7 @@ const styles = StyleSheet.create({
   card: {
     marginBottom: 12,
     borderRadius: 20,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.surface,
   },
 
   cardPast: {
@@ -719,26 +725,26 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: '#DAE2FB',
+    backgroundColor: colors.accentContainer,
     paddingVertical: 4,
     paddingHorizontal: 12,
     borderRadius: 16,
   },
 
   badgeText: {
-    color: '#1849DC',
+    color: colors.accent,
     fontWeight: '700',
     fontSize: 12,
     letterSpacing: 0.5,
   },
 
   cardMenu: {
-    backgroundColor: '#EDF1FD',
+    backgroundColor: colors.primarySofter,
     borderRadius: 12,
   },
 
   cardMenuText: {
-    color: '#1A1B20',
+    color: colors.onSurface,
   },
 
   menuButton: {
@@ -762,7 +768,7 @@ const styles = StyleSheet.create({
 
   roomBlockDivider: {
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: '#D6DDEF',
+    borderTopColor: colors.outlineVariant,
     borderRadius: 0,
     marginTop: 4,
     paddingTop: 14,
@@ -773,7 +779,7 @@ const styles = StyleSheet.create({
   },
 
   roomLabel: {
-    color: '#7A7A9D',
+    color: colors.textLabel,
     fontWeight: '600',
   },
 
@@ -787,14 +793,14 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: '#EDF1FD',
+    backgroundColor: colors.primarySofter,
     justifyContent: 'center',
     alignItems: 'center',
   },
 
   personName: {
     flex: 1,
-    color: '#1A1B20',
+    color: colors.onSurface,
   },
 
   emptyState: {
@@ -823,7 +829,7 @@ const styles = StyleSheet.create({
 
   dialogEmphasis: {
     fontWeight: '700',
-    color: '#1A1B20',
+    color: colors.onSurface,
   },
 
   fab: {
@@ -831,4 +837,4 @@ const styles = StyleSheet.create({
     right: 16,
     bottom: 16,
   },
-});
+}));

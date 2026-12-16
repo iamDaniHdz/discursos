@@ -1,10 +1,11 @@
 import React from 'react';
 
-import {StyleSheet, View} from 'react-native';
+import {View} from 'react-native';
 
-import {Button, Dialog, Portal, Text, useTheme} from 'react-native-paper';
+import {Button, Dialog, Portal, Text} from 'react-native-paper';
 
 import MaterialDesignIcons from '@react-native-vector-icons/material-design-icons';
+import {makeStyles, useAppTheme} from '../../theme';
 
 type IconName = React.ComponentProps<typeof MaterialDesignIcons>['name'];
 
@@ -39,10 +40,13 @@ export function ConfirmDialog({
   destructive = false,
   confirmIcon,
 }: ConfirmDialogProps): React.JSX.Element {
-  const {colors} = useTheme();
+  const styles = useStyles();
+  const {colors} = useAppTheme();
 
   const accent = destructive ? colors.error : colors.primary;
-  const accentContainer = destructive ? colors.errorContainer : '#DCE8FF';
+  const accentContainer = destructive
+    ? colors.errorContainer
+    : colors.primarySoft;
 
   return (
     <Portal>
@@ -66,7 +70,7 @@ export function ConfirmDialog({
           <Button
             mode="outlined"
             onPress={onDismiss}
-            textColor="#1A1B20"
+            textColor={colors.onSurface}
             style={[styles.button, styles.cancelButton]}
             contentStyle={styles.buttonContent}>
             {cancelLabel}
@@ -88,9 +92,9 @@ export function ConfirmDialog({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(colors => ({
   dialog: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.surface,
     borderRadius: 24,
   },
 
@@ -115,7 +119,7 @@ const styles = StyleSheet.create({
 
   message: {
     textAlign: 'center',
-    color: '#5F6170',
+    color: colors.onSurfaceVariant,
     lineHeight: 21,
   },
 
@@ -131,10 +135,10 @@ const styles = StyleSheet.create({
   },
 
   cancelButton: {
-    borderColor: '#C9CCD6',
+    borderColor: colors.fieldBorder,
   },
 
   buttonContent: {
     minHeight: 44,
   },
-});
+}));

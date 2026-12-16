@@ -1,6 +1,6 @@
 import React, {useRef, useState} from 'react';
 
-import {Pressable, ScrollView, StyleSheet, View} from 'react-native';
+import {Pressable, ScrollView, View} from 'react-native';
 
 import {
   Button,
@@ -26,17 +26,7 @@ import type {
   MessageTemplateKey,
 } from '../models/settings.types';
 import type {MessageSettingsScreenProps} from '../../../navigation/navigation.types';
-
-const MUTED = '#5F6170';
-
-/** Mismos colores que los botones segmentados de los formularios. */
-const SEGMENTED_THEME = {
-  colors: {
-    outline: '#D6DDEF',
-    secondaryContainer: '#DCE8FF',
-    onSecondaryContainer: '#1D4ED8',
-  },
-};
+import {makeStyles, useAppTheme, useSegmentedButtonsTheme} from '../../../theme';
 
 const TEMPLATE_OPTIONS: {value: MessageTemplateKey; label: string}[] = [
   {value: 'invitation', label: 'Invitación'},
@@ -52,6 +42,7 @@ const TEMPLATE_DESCRIPTIONS: Record<MessageTemplateKey, string> = {
 
 /** Muestra el texto como en WhatsApp: lo que va entre *asteriscos* en negritas. */
 function FormattedMessage({text}: {text: string}): React.JSX.Element {
+  const styles = useStyles();
   const parts = text.split(/(\*[^*\n]+\*)/g);
 
   return (
@@ -72,6 +63,9 @@ function FormattedMessage({text}: {text: string}): React.JSX.Element {
 export function MessageSettingsScreen({
   navigation,
 }: MessageSettingsScreenProps): React.JSX.Element {
+  const {colors} = useAppTheme();
+  const segmentedTheme = useSegmentedButtonsTheme();
+  const styles = useStyles();
   const theme = useTheme();
   const {settings, updateMessages} = useSettings();
   const {showMessage} = useFeedback();
@@ -160,7 +154,7 @@ export function MessageSettingsScreen({
           value={selected}
           onValueChange={handleSelect}
           buttons={TEMPLATE_OPTIONS}
-          theme={SEGMENTED_THEME}
+          theme={segmentedTheme}
         />
 
         <Text variant="bodySmall" style={styles.description}>
@@ -176,7 +170,7 @@ export function MessageSettingsScreen({
             selectionRef.current = event.nativeEvent.selection;
           }}
           placeholder="Escribe el mensaje"
-          placeholderTextColor="#97A4AF"
+          placeholderTextColor={colors.placeholder}
           outlineStyle={styles.inputOutline}
           style={styles.templateInput}
           contentStyle={styles.templateContent}
@@ -269,7 +263,7 @@ export function MessageSettingsScreen({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(colors => ({
   screen: {
     flex: 1,
   },
@@ -287,13 +281,13 @@ const styles = StyleSheet.create({
   description: {
     marginTop: 12,
     marginBottom: 12,
-    color: MUTED,
+    color: colors.onSurfaceVariant,
   },
 
   inputOutline: {
     borderWidth: 1,
     borderRadius: 12,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.surface,
   },
 
   templateInput: {
@@ -315,7 +309,7 @@ const styles = StyleSheet.create({
   },
 
   variablesTitle: {
-    color: MUTED,
+    color: colors.onSurfaceVariant,
   },
 
   restoreLabel: {
@@ -336,7 +330,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 12,
     borderRadius: 16,
-    backgroundColor: '#EDF1FD',
+    backgroundColor: colors.primarySofter,
   },
 
   variableLabel: {
@@ -345,7 +339,7 @@ const styles = StyleSheet.create({
 
   tip: {
     marginTop: 10,
-    color: '#7A7A9D',
+    color: colors.textLabel,
     lineHeight: 18,
   },
 
@@ -359,9 +353,9 @@ const styles = StyleSheet.create({
     padding: 14,
     borderRadius: 16,
     borderBottomLeftRadius: 4,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: '#E5E9F7',
+    borderColor: colors.borderSubtle,
   },
 
   previewText: {
@@ -380,4 +374,4 @@ const styles = StyleSheet.create({
   primaryButtonContent: {
     minHeight: 48,
   },
-});
+}));

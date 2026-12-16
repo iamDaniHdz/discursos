@@ -29,9 +29,15 @@ export interface MessageSettings {
   signature: string;
 }
 
+export interface AppearanceSettings {
+  /** Modo oscuro de la app, sin importar el modo del teléfono. */
+  darkMode: boolean;
+}
+
 export interface AppSettings {
   congregation: CongregationSettings;
   messages: MessageSettings;
+  appearance: AppearanceSettings;
 }
 
 export type MessageTemplateKey = Exclude<keyof MessageSettings, 'signature'>;
