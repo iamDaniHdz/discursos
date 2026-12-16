@@ -126,7 +126,7 @@ export function SettingsScreen({
         <Card.Content>
           <SettingsLinkRow
             icon="information-outline"
-            title="Acerca de Discursos"
+            title="Acerca de Reuniones"
             description={`Versión ${APP_VERSION}`}
             onPress={() => navigation.navigate('About')}
           />

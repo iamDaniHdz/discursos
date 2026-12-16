@@ -77,7 +77,7 @@ export function SplashScreen({onFinish}: SplashScreenProps): React.JSX.Element {
   return (
     <Animated.View
       style={[styles.container, {opacity}]}
-      accessibilityLabel="Discursos"
+      accessibilityLabel="Reuniones"
       accessibilityRole="image">
       <View style={styles.center}>
         <Animated.View
@@ -97,7 +97,7 @@ export function SplashScreen({onFinish}: SplashScreenProps): React.JSX.Element {
             },
           ]}>
           <Text variant="headlineMedium" style={styles.title}>
-            Discursos
+            Reuniones
           </Text>
 
           <Text variant="bodyMedium" style={styles.tagline}>
